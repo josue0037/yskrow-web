@@ -1,0 +1,71 @@
+---
+import { t, localePath, type Lang } from "../i18n/ui";
+import { education, languages, links, profileChips } from "../data/site";
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const s = t(lang);
+---
+
+<section id="perfil" class="section wrap profile" aria-labelledby="profile-title">
+  <figure class="photo reveal">
+    <img src="/img/yael.webp" alt={s.profile.photoAlt} width="896" height="1195" loading="lazy" decoding="async" />
+  </figure>
+
+  <div class="text reveal">
+    <h2 id="profile-title">{s.profile.title}</h2>
+    <p class="bio">{s.profile.bio}</p>
+
+    <dl class="facts">
+      {education.map((e) => (
+        <div class="row">
+          <dt>{e.title[lang]}</dt>
+          <dd>{e.detail[lang]}</dd>
+        </div>
+      ))}
+      <div class="row">
+        <dt>{s.cv.languagesLabel}</dt>
+        <dd>{languages[lang]}</dd>
+      </div>
+    </dl>
+
+    <ul class="chips">
+      {profileChips[lang].map((c) => <li class="chip">{c}</li>)}
+    </ul>
+
+    <div class="actions">
+      <a class="btn btn-primary" href={localePath(lang, "/cv/")}>{s.profile.fullCv} <span class="arrow" aria-hidden="true">→</span></a>
+      <a class="btn btn-dark" href={links.linkedin} target="_blank" rel="noopener noreferrer">LinkedIn</a>
+      <a class="btn btn-dark" href={links.githubPersonal} target="_blank" rel="noopener noreferrer">GitHub</a>
+    </div>
+  </div>
+</section>
+
+<style>
+  .profile { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(32px, 5vw, 80px); align-items: center; }
+  .photo { margin: 0; position: relative; border-radius: var(--radius-l); overflow: hidden; background: var(--surface); aspect-ratio: 4 / 5; }
+  .photo img { width: 100%; height: 100%; object-fit: cover; object-position: center 20%; filter: brightness(.86) contrast(1.04); }
+  /* Suaviza el fondo blanco de la foto contra el tema oscuro */
+  .photo::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(to bottom, rgba(7,7,11,.25), transparent 30%, transparent 60%, rgba(7,7,11,.55));
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.06);
+  }
+  .text { display: flex; flex-direction: column; gap: 24px; }
+  h2 { font-size: var(--text-h2); font-weight: 800; }
+  .bio { color: #c7c7d2; font-size: 17px; max-width: 62ch; }
+  .facts { margin: 0; border-top: 1px solid var(--line); }
+  .row { padding: 14px 0; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 4px; }
+  dt { font-family: var(--font-display); font-weight: 700; }
+  dd { margin: 0; font-family: var(--font-mono); font-size: 12px; color: var(--mute); }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 12px; }
+
+  @media (max-width: 860px) {
+    .profile { grid-template-columns: 1fr; }
+    .photo { max-width: 420px; }
+  }
+</style>

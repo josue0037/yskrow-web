@@ -1,0 +1,130 @@
+---
+import { t, type Lang } from "../i18n/ui";
+import { projects, pick } from "../data/site";
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const s = t(lang);
+---
+
+<section id="proyectos" class="section wrap" aria-labelledby="work-title">
+  <div class="section-head reveal">
+    <h2 id="work-title">{s.work.title}</h2>
+    <p>{s.work.lead}</p>
+  </div>
+
+  <ul class="bento">
+    {projects.map((p) => (
+      <li class:list={["poster", "reveal", p.tone, { wide: p.wide }]} style={`--poster:${p.color}`}>
+        <article aria-labelledby={`p-${p.id}`}>
+          <div class="info">
+            <div class="meta">
+              <span class="kind">{p.kind[lang]}</span>
+              <span class="status">{p.status[lang]}</span>
+            </div>
+            <h3 id={`p-${p.id}`}>{p.name}</h3>
+            <p class="desc">{p.description[lang]}</p>
+            <p class="stack">{pick(p.stack, lang)}</p>
+          </div>
+          <div class="screen" aria-hidden={p.shot ? undefined : "true"}>
+            {p.shot ? (
+              <img src={p.shot} alt="" loading="lazy" />
+            ) : (
+              <div class="mock">
+                <div class="dots"><i></i><i></i><i></i></div>
+                <div class="body">
+                  <div class="side"><b style="width:70%"></b><b style="width:56%"></b><b style="width:64%"></b><b style="width:48%"></b></div>
+                  <div class="main">
+                    <div class="chart">{[28, 44, 36, 60, 52, 74, 66, 88].map((h) => <b style={`height:${h}%`}></b>)}</div>
+                    <b class="line" style="width:78%"></b>
+                    <b class="line" style="width:60%"></b>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        </article>
+      </li>
+    ))}
+
+    <li class="next reveal">
+      <div>
+        <h3>{s.work.nextTitle}</h3>
+        <p>{s.work.nextText}</p>
+      </div>
+      <a class="btn btn-primary" href="#contacto">{s.work.nextCta} <span class="arrow" aria-hidden="true">→</span></a>
+    </li>
+  </ul>
+</section>
+
+<style>
+  .bento { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+  .poster, .next { min-height: 540px; border-radius: var(--radius-l); }
+  .wide { grid-column: span 2; }
+
+  .poster {
+    --ink-p: #fff;
+    background: var(--poster); color: var(--ink-p); overflow: hidden; position: relative;
+    transition: transform .6s var(--ease-out-expo), box-shadow .6s var(--ease-out-expo);
+  }
+  .poster.light { --ink-p: #0b0b10; }
+  .poster:hover { transform: translateY(-4px); box-shadow: 0 30px 60px -30px color-mix(in srgb, var(--poster) 70%, transparent); }
+  article { height: 100%; display: flex; flex-direction: column; justify-content: space-between; gap: 28px; padding: 30px 30px 0; }
+
+  .info { display: flex; flex-direction: column; gap: 14px; }
+  .meta { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .kind { font-family: var(--font-mono); font-size: 13px; opacity: .78; }
+  .status {
+    font-family: var(--font-mono); font-size: 12px; padding: 4px 10px; border-radius: 999px; white-space: nowrap;
+    border: 1px solid color-mix(in srgb, var(--ink-p) 35%, transparent);
+  }
+  h3 { font-size: clamp(2.4rem, 1.6rem + 2.2vw, 3.6rem); font-weight: 800; letter-spacing: -0.045em; line-height: .95; }
+  .desc { font-size: 17px; line-height: 1.5; opacity: .86; max-width: 58ch; }
+  .stack { font-family: var(--font-mono); font-size: 12px; opacity: .62; }
+
+  /* Pantalla que se sale por el borde inferior: aquí van las capturas reales */
+  .screen {
+    height: 200px; margin-inline: auto; width: 100%;
+    background: #0b0b10; border: 1px solid rgba(255,255,255,.12); border-bottom: 0;
+    border-radius: 16px 16px 0 0; overflow: hidden;
+    transform: translateY(14px); transition: transform .7s var(--ease-out-expo);
+  }
+  .poster:hover .screen { transform: translateY(0); }
+  .screen img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+  .mock { padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; height: 100%; }
+  .mock b { display: block; background: rgba(255,255,255,.14); border-radius: 4px; }
+  .dots { display: flex; gap: 6px; }
+  .dots i { width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,.2); }
+  .body { display: flex; gap: 14px; flex: 1; }
+  .side { width: 72px; display: flex; flex-direction: column; gap: 8px; }
+  .side b { height: 8px; }
+  .main { flex: 1; display: flex; flex-direction: column; gap: 10px; }
+  .chart { display: flex; align-items: flex-end; gap: 6px; height: 90px; }
+  .chart b { width: 16px; background: rgba(255,255,255,.16); border-radius: 3px; }
+  .main .line { height: 8px; background: rgba(255,255,255,.1); }
+
+  .next {
+    display: flex; flex-direction: column; justify-content: space-between; gap: 28px; padding: 30px;
+    border: 1px dashed var(--line); background: radial-gradient(120% 80% at 0% 0%, rgba(61,220,151,.07), transparent 60%);
+  }
+  .next h3 { font-size: clamp(1.9rem, 1.4rem + 1.4vw, 2.6rem); margin-bottom: 14px; }
+  .next p { color: var(--mute); max-width: 36ch; }
+  .next .btn { align-self: flex-start; }
+
+  @media (max-width: 1023px) {
+    .bento { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: dense; }
+    .wide, .next { grid-column: span 2; }
+    .next { min-height: 320px; }
+  }
+  @media (max-width: 680px) {
+    .bento { grid-template-columns: 1fr; }
+    .wide, .next { grid-column: auto; }
+    .poster, .next { min-height: 0; }
+    article { padding: 24px 22px 0; }
+    .screen { height: 170px; }
+    .next { min-height: 300px; }
+  }
+</style>

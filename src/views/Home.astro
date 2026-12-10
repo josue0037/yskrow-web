@@ -1,0 +1,24 @@
+---
+import Base from "../layouts/Base.astro";
+import Hero from "../components/Hero.astro";
+import WorkBento from "../components/WorkBento.astro";
+import Services from "../components/Services.astro";
+import Profile from "../components/Profile.astro";
+import Contact from "../components/Contact.astro";
+import { t, type Lang } from "../i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const s = t(lang);
+---
+
+<Base lang={lang} title={s.meta.homeTitle} description={s.meta.homeDescription} path="/" overlayHeader>
+  <Hero lang={lang} />
+  <WorkBento lang={lang} />
+  <Services lang={lang} />
+  <Profile lang={lang} />
+  <Contact lang={lang} />
+</Base>

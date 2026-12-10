@@ -1,0 +1,240 @@
+---
+import TechMarquee from "./TechMarquee.astro";
+import { t, localePath, type Lang } from "../i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const s = t(lang);
+const intro = s.hero.scenes.intro;
+---
+
+<section class="hero" aria-labelledby="hero-title" data-scenes={JSON.stringify(s.hero.scenes)}>
+  <div id="canvas-container" role="img" aria-label={s.a11y.heroCanvas}></div>
+  <div class="shade" aria-hidden="true"></div>
+
+  <div class="copy">
+    <p class="kicker" aria-hidden="true"><span class="path">~/yskrow</span><span class="seg" data-hero-seg>{intro.seg}</span><span class="caret"></span></p>
+    <div class="msg" data-hero-msg>
+      <h1 id="hero-title" data-hero-title>{intro.title}</h1>
+      <p class="lead" data-hero-lead>{intro.lead}</p>
+    </div>
+    <!-- Un botón por figura de la nube: el de la figura armada se pone en blanco (Cotizar es el de inicio, sin figura) -->
+    <div class="cta">
+      <a class="btn pill" href="#contacto" data-spot="inicio">{s.hero.primary}</a>
+      <a class="btn pill" href={localePath(lang, "/cv/")} data-spot="cv">{s.hero.secondary}</a>
+      <a class="btn pill" href="#servicios" data-spot="servicios">{s.nav.services}</a>
+      <a class="btn pill" href="#proyectos" data-spot="proyectos">{s.nav.projects}</a>
+      <a class="btn pill" href="#contacto" data-spot="contacto">{s.nav.contact}</a>
+    </div>
+  </div>
+
+  <TechMarquee label={s.a11y.tech} />
+
+  <!-- Nodos que el script de la nube espera (sin controles visibles) -->
+  <div hidden>
+    <span id="hud-state"></span><div id="hud-energy"></div>
+    <span id="hud-active-bits"></span><span id="hud-total-bits"></span><span id="hud-fragments"></span><span id="hud-selected"></span><span id="hud-desc-count"></span>
+    <button id="btn-clear-selection" disabled></button><button id="btn-merge-all" disabled></button>
+    <button id="btn-wind-gust"></button><button id="btn-pulse-wave"></button>
+    <div id="tension-hud"><div id="tension-fill"></div><div id="tension-label"></div></div>
+  </div>
+</section>
+
+<script>
+  import { mountBitCloud } from "../scripts/bitcloud.js";
+
+  const start = () => {
+    mountBitCloud().catch((err) => {
+      // Sin WebGL o con error: el hero sigue legible, solo sin animación.
+      console.error("No se pudo iniciar la animación del hero.", err);
+      document.getElementById("canvas-container")?.classList.add("failed");
+    });
+  };
+  if (document.readyState === "complete") start();
+  else window.addEventListener("load", start, { once: true });
+
+  // ---- Figuras de la nube ↔ botones y mensaje del hero ----
+  // Cada figura tiene un botón (spot). Cuando la nube arma una figura, su botón se pone en blanco y el
+  // mensaje cambia. Al dar clic en un botón, la nube arma su figura y luego se va a esa sección.
+  type Scene = { seg: string; title: string; lead: string };
+  const SPOT_BY_SHAPE: Record<string, string> = { folder: "cv", container: "proyectos", server: "servicios", pc: "contacto" };
+  const SHAPE_BY_SPOT: Record<string, string> = Object.fromEntries(Object.entries(SPOT_BY_SHAPE).map(([k, v]) => [v, k]));
+  const NAV_DELAY_MS = 1400;   // tiempo para ver la figura armada antes de ir a la sección
+  const SWAP_MS = 260;          // duración del cambio de mensaje
+
+  const hero = document.querySelector<HTMLElement>(".hero");
+  const msg = hero?.querySelector<HTMLElement>("[data-hero-msg]");
+  const seg = hero?.querySelector<HTMLElement>("[data-hero-seg]");
+  const title = hero?.querySelector<HTMLElement>("[data-hero-title]");
+  const lead = hero?.querySelector<HTMLElement>("[data-hero-lead]");
+
+  if (hero && msg && seg && title && lead) {
+    let scenes: Record<string, Scene> = {};
+    try {
+      scenes = JSON.parse(hero.dataset.scenes ?? "{}");
+    } catch (err) {
+      console.error("Mensajes del hero inválidos.", err);
+    }
+    let current = "intro";
+    let swapTimer = 0;
+    let navTimer = 0;
+
+    const showScene = (name: string) => {
+      const scene = scenes[name];
+      if (!scene || name === current) return;
+      current = name;
+      window.clearTimeout(swapTimer);
+      msg.classList.add("swap");
+      seg.classList.add("swap");
+      swapTimer = window.setTimeout(() => {
+        seg.textContent = scene.seg;
+        title.textContent = scene.title;
+        lead.textContent = scene.lead;
+        msg.classList.remove("swap");
+        seg.classList.remove("swap");
+      }, SWAP_MS);
+    };
+
+    // Sin figura armada, el botón blanco es "Cotizar" (el de inicio)
+    const setSpot = (spot: string | null) => {
+      const active = spot ?? "inicio";
+      for (const el of hero.querySelectorAll<HTMLElement>("[data-spot]")) {
+        el.classList.toggle("is-spot", el.dataset.spot === active);
+      }
+    };
+    setSpot(null);
+
+    window.addEventListener("bitcloud:shape", (e) => {
+      const { shape, active } = (e as CustomEvent<{ shape: string; active: boolean }>).detail;
+      if (active) {
+        showScene(shape);
+        setSpot(SPOT_BY_SHAPE[shape] ?? null);
+      } else if (!navTimer) {
+        setSpot(null);   // el mensaje se queda; solo se apaga el resaltado
+      }
+    });
+
+    const animationOn = () =>
+      document.documentElement.dataset.shapes === "on" &&
+      !document.getElementById("canvas-container")?.classList.contains("failed");
+    const heroInView = () => hero.getBoundingClientRect().bottom > window.innerHeight * 0.45;
+
+    const go = (link: HTMLAnchorElement) => {
+      navTimer = 0;
+      const url = new URL(link.href);
+      if (url.pathname === location.pathname && url.hash) {
+        document.querySelector(url.hash)?.scrollIntoView({ behavior: "smooth" });
+        history.pushState(null, "", url.hash);
+      } else {
+        location.href = link.href;
+      }
+    };
+
+    document.addEventListener("click", (e) => {
+      const link = (e.target as HTMLElement).closest<HTMLAnchorElement>("a[data-spot]");
+      if (!link || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const shape = SHAPE_BY_SPOT[link.dataset.spot ?? ""];
+      if (!shape || !animationOn() || !heroInView()) return;   // sin animación: navega normal
+      e.preventDefault();
+      window.dispatchEvent(new CustomEvent("bitcloud:request", { detail: { shape } }));
+      showScene(shape);
+      setSpot(link.dataset.spot ?? null);
+      window.clearTimeout(navTimer);
+      navTimer = window.setTimeout(() => go(link), NAV_DELAY_MS);
+    });
+  }
+</script>
+
+<style>
+  .hero {
+    position: relative; overflow: hidden; isolation: isolate;
+    height: 100vh; height: 100svh; min-height: 640px;
+    background: #06060a; /* mismo tono que el fondo del canvas, para que no se note el corte */
+    user-select: none; -webkit-user-select: none;
+  }
+  #canvas-container { position: absolute; inset: 0; z-index: 1; cursor: crosshair; touch-action: none; }
+  :global(#canvas-container.over-bit) { cursor: grab; }
+  :global(#canvas-container.grabbing) { cursor: grabbing; }
+  :global(#canvas-container canvas) { display: block; width: 100% !important; height: 100% !important; outline: none; }
+
+  .shade {
+    position: absolute; inset: 0; z-index: 2; pointer-events: none;
+    background:
+      linear-gradient(to bottom, rgba(7,7,11,.6) 0%, transparent 18%, transparent 62%, rgba(7,7,11,.85) 100%),
+      linear-gradient(to right, rgba(6,6,10,.9) 0%, rgba(6,6,10,.6) 28%, rgba(6,6,10,.2) 46%, transparent 62%);
+  }
+
+  .copy {
+    position: absolute; z-index: 10; pointer-events: none;
+    left: var(--pad-x); right: var(--pad-x);
+    bottom: calc(clamp(76px, 12vh, 132px) + clamp(28px, 6vh, 72px));
+    max-width: 700px; display: flex; flex-direction: column; gap: 22px;
+  }
+  h1 { font-size: var(--text-hero); font-weight: 800; letter-spacing: -0.04em; line-height: .98; text-wrap: balance; }
+  .lead { color: #c7c7d2; font-size: clamp(15px, 1.1vw, 17px); max-width: 52ch; }
+  .msg { display: flex; flex-direction: column; gap: 22px; }
+  .msg h1, .msg .lead { transition: opacity .26s ease, transform .26s ease, filter .26s ease; }
+  .msg.swap h1, .msg.swap .lead { opacity: 0; transform: translateY(8px); filter: blur(4px); }
+  /* Escritorio: alto mínimo para que los botones no brinquen cuando el mensaje cambia de largo
+     (en móvil el texto va anclado abajo, así que no hace falta) */
+  @media (min-width: 1024px) {
+    .msg h1 { min-height: 3lh; }
+    .msg .lead { min-height: 3lh; }
+  }
+  .kicker { display: flex; align-items: center; font-family: var(--font-mono); font-size: 13px; color: var(--mute); margin-bottom: -6px; }
+  .kicker .path { color: var(--accent); }
+  .kicker .seg { color: var(--ink); transition: opacity .26s ease; }
+  .kicker .seg.swap { opacity: 0; }
+  .kicker .caret { width: 7px; height: 1.1em; margin-left: 3px; background: var(--ink); animation: hero-blink 1.1s steps(1) infinite; }
+  @keyframes hero-blink { 50% { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) {
+    .msg h1, .msg .lead, .kicker .seg { transition: none; }
+    .kicker .caret { animation: none; }
+  }
+  .cta { display: flex; flex-wrap: wrap; gap: 10px; pointer-events: auto; margin-top: 6px; }
+  /* Botones del hero (Figma): píldoras oscuras; la de la figura armada, en blanco */
+  .pill {
+    height: 44px; padding: 0 20px; font-size: 14px;
+    background: rgba(28, 28, 36, .82); color: var(--ink); border-color: transparent;
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  }
+  .pill:hover { background: rgba(48, 48, 58, .9); transform: translateY(-2px); }
+  .pill.is-spot { background: var(--ink); color: var(--bg); box-shadow: 0 0 0 4px rgba(255,255,255,.1), 0 10px 30px rgba(255,255,255,.16); }
+  .pill.is-spot:hover { background: #fff; }
+  @media (max-width: 560px) { .pill { height: 40px; padding: 0 16px; font-size: 13px; } }
+
+  @media (min-width: 1024px) {
+    /* La nube vive a la derecha, como en el diseño de Figma */
+    /* El borde izquierdo se desvanece para fundirse con el texto (sin corte visible) */
+    #canvas-container {
+      left: 26%;
+      -webkit-mask-image: linear-gradient(to right, transparent 0%, rgba(0,0,0,.4) 10%, #000 26%);
+              mask-image: linear-gradient(to right, transparent 0%, rgba(0,0,0,.4) 10%, #000 26%);
+    }
+    .copy { top: 50%; bottom: auto; transform: translateY(-50%); margin-top: -40px; }
+  }
+  /* Móvil y tablet (Figma "Inicio · Móvil 390"): título, la animación en su propio bloque, texto y botones */
+  @media (max-width: 1023px) {
+    .hero {
+      height: auto; min-height: 0;
+      display: grid; grid-template-columns: minmax(0, 1fr);
+      padding-top: calc(var(--header-h, 72px) + 24px);
+    }
+    .shade { display: none; }
+    .copy, .msg { display: contents; }
+    .kicker { grid-row: 1; margin: 0 var(--pad-x) 14px; }
+    .msg h1 { grid-row: 2; margin: 0 var(--pad-x); }
+    #canvas-container {
+      grid-row: 3; position: relative; inset: auto;
+      height: clamp(260px, 44svh, 380px); margin: 8px 0;
+      -webkit-mask-image: radial-gradient(ellipse 70% 62% at 50% 50%, #000 55%, transparent 100%);
+              mask-image: radial-gradient(ellipse 70% 62% at 50% 50%, #000 55%, transparent 100%);
+    }
+    .msg .lead { grid-row: 4; margin: 0 var(--pad-x) 22px; }
+    .cta { grid-row: 5; margin: 0 var(--pad-x); pointer-events: auto; }
+    .hero > :global(.marquee) { grid-row: 6; position: relative; margin-top: 36px; }
+  }
+</style>

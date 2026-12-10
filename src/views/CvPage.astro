@@ -1,0 +1,141 @@
+---
+import Base from "../layouts/Base.astro";
+import { t, localePath, type Lang } from "../i18n/ui";
+import { education, languages, links, projects, skillGroups, softSkills, pick } from "../data/site";
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const s = t(lang);
+const role =
+  lang === "es"
+    ? "Estudiante de Ingeniería en Sistemas Computacionales · Técnico en soporte y mantenimiento de equipo de cómputo"
+    : "Computer Systems Engineering student · Computer support and maintenance technician";
+const cvLinks = [
+  { label: "LinkedIn", href: links.linkedin, text: "linkedin.com/in/josue-yael-serrano-cano-13089b2a0" },
+  { label: "GitHub", href: links.githubPersonal, text: "github.com/josue0037" },
+  { label: "Web", href: "https://yskrow.com", text: "yskrow.com" },
+];
+---
+
+<Base lang={lang} title={s.meta.cvTitle} description={s.meta.cvDescription} path="/cv/">
+  <article class="cv wrap">
+    <header class="top">
+      <img class="photo" src="/img/yael.webp" alt={s.profile.photoAlt} width="896" height="1195" />
+      <div class="id">
+        <p class="kicker">{s.cv.kicker}</p>
+        <h1>Josué Yael Serrano Cano</h1>
+        <p class="role">{role}</p>
+        <dl class="quick">
+          <div><dt>{s.cv.languagesLabel}</dt><dd>{languages[lang]}</dd></div>
+          <div><dt>{s.cv.seeking}</dt><dd>{s.cv.seekingText}</dd></div>
+        </dl>
+      </div>
+      <div class="tools no-print">
+        <button class="btn btn-dark" type="button" data-print>{s.cv.print}</button>
+        <a class="btn btn-ghost" href={localePath(lang, "/")}>{s.cv.back}</a>
+      </div>
+    </header>
+
+    <section class="block">
+      <h2>{s.cv.summaryTitle}</h2>
+      <p class="summary">{s.cv.summary}</p>
+    </section>
+
+    <section class="block">
+      <h2>{s.cv.education}</h2>
+      <ul class="list">
+        {education.map((e) => (
+          <li><h3>{e.title[lang]}</h3><p>{e.detail[lang]}</p></li>
+        ))}
+      </ul>
+    </section>
+
+    <section class="block">
+      <h2>{s.cv.experience}</h2>
+      <ul class="list">
+        {projects.map((p) => (
+          <li>
+            <div class="line"><h3>{p.name}</h3><span class="tag">{p.kind[lang]} · {p.status[lang]}</span></div>
+            <p>{p.description[lang]}</p>
+            <p class="mono">{pick(p.stack, lang)}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <section class="block">
+      <h2>{s.cv.skills}</h2>
+      <dl class="skills">
+        {skillGroups.map((g) => (
+          <div><dt>{g.label[lang]}</dt><dd>{g.items[lang].join(" · ")}</dd></div>
+        ))}
+      </dl>
+    </section>
+
+    <section class="block">
+      <h2>{s.cv.soft}</h2>
+      <ul class="chips">{softSkills[lang].map((x) => <li class="chip">{x}</li>)}</ul>
+    </section>
+
+    <section class="block">
+      <h2>{s.cv.links}</h2>
+      <ul class="links">
+        {cvLinks.map((l) => (
+          <li><span>{l.label}</span><a href={l.href} target="_blank" rel="noopener noreferrer">{l.text}</a></li>
+        ))}
+      </ul>
+    </section>
+  </article>
+</Base>
+
+<script>
+  document.querySelector("[data-print]")?.addEventListener("click", () => window.print());
+</script>
+
+<style>
+  .cv { max-width: calc(980px + var(--pad-x) * 2); padding-block: clamp(40px, 6vw, 88px) var(--section-y); display: flex; flex-direction: column; gap: 8px; }
+  .top { display: grid; grid-template-columns: 140px 1fr; gap: 28px; align-items: center; padding-bottom: 36px; border-bottom: 1px solid var(--line); }
+  .photo { width: 140px; height: 176px; object-fit: cover; object-position: center 20%; border-radius: var(--radius-m); filter: brightness(.9); }
+  .id { display: flex; flex-direction: column; gap: 10px; }
+  h1 { font-size: clamp(2rem, 1.3rem + 2.6vw, 3.4rem); font-weight: 800; }
+  .role { color: #c7c7d2; }
+  .quick { margin: 8px 0 0; display: flex; flex-wrap: wrap; gap: 10px 32px; }
+  .quick dt, .skills dt { font-family: var(--font-mono); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--mute); }
+  .quick dd { margin: 2px 0 0; font-size: 14px; }
+  .tools { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 12px; }
+  .tools .btn { height: 42px; }
+
+  .block { display: grid; grid-template-columns: 200px 1fr; gap: 24px; padding-block: 32px; border-bottom: 1px solid var(--line); }
+  .block h2 { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
+  .summary { font-size: 17px; color: #d6d6de; }
+  .list { display: flex; flex-direction: column; gap: 22px; }
+  .list h3 { font-size: 18px; font-weight: 700; letter-spacing: -0.02em; }
+  .list p { color: #c7c7d2; font-size: 15px; margin-top: 4px; }
+  .line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; }
+  .tag, .mono { font-family: var(--font-mono); font-size: 12px; color: var(--mute) !important; }
+  .skills { margin: 0; display: flex; flex-direction: column; gap: 14px; }
+  .skills dd { margin: 4px 0 0; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .links { display: flex; flex-direction: column; gap: 10px; }
+  .links li { display: flex; gap: 14px; }
+  .links span { width: 80px; color: var(--mute); }
+  .links a { text-underline-offset: 4px; }
+
+  @media (max-width: 720px) {
+    .top { grid-template-columns: 96px 1fr; gap: 18px; }
+    .photo { width: 96px; height: 120px; }
+    .block { grid-template-columns: 1fr; gap: 12px; }
+  }
+
+  @media print {
+    .cv { padding: 0; max-width: none; }
+    .top, .block { border-color: #ddd; }
+    .role, .summary, .list p, .quick dd { color: #222; }
+    .chip { background: #f2f2f2; border-color: #ddd; color: #111; }
+    .links a { color: #111; }
+    .photo { filter: none; }
+  }
+</style>

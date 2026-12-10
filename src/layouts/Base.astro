@@ -1,0 +1,93 @@
+---
+import "@fontsource-variable/manrope";
+import "@fontsource-variable/inter";
+import "@fontsource-variable/jetbrains-mono";
+import "../styles/global.css";
+import SiteHeader from "../components/SiteHeader.astro";
+import SiteFooter from "../components/SiteFooter.astro";
+import { localePath, type Lang } from "../i18n/ui";
+import { links } from "../data/site";
+
+interface Props {
+  lang: Lang;
+  title: string;
+  description: string;
+  /** Ruta sin prefijo de idioma ("/" o "/cv/"), para el selector de idioma y hreflang. */
+  path: string;
+  /** El encabezado flota sobre el hero (inicio) o va sólido (resto). */
+  overlayHeader?: boolean;
+}
+
+const { lang, title, description, path, overlayHeader = false } = Astro.props;
+const site = Astro.site ?? new URL("https://yskrow.com");
+const canonical = new URL(localePath(lang, path), site).href;
+const alternates = (["es", "en"] as const).map((l) => ({ lang: l, href: new URL(localePath(l, path), site).href }));
+const ogImage = new URL("/img/yael-og.jpg", site).href;
+
+const person = {
+  "@context": "https://schema.org",
+  "@type": "Person",
+  name: "Josué Yael Serrano Cano",
+  alternateName: "Yael Serrano",
+  url: site.href,
+  image: ogImage,
+  jobTitle: lang === "es" ? "Estudiante de Ingeniería en Sistemas Computacionales" : "Computer Systems Engineering student",
+  knowsLanguage: ["es", "en"],
+  sameAs: [links.linkedin, links.githubPersonal, links.githubBrand],
+};
+---
+
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    {alternates.map((a) => <link rel="alternate" hreflang={a.lang} href={a.href} />)}
+    <link rel="alternate" hreflang="x-default" href={alternates[0].href} />
+    <link rel="icon" type="image/svg+xml" href="/logo.svg" />
+    <meta name="theme-color" content="#07070b" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:locale" content={lang === "es" ? "es_MX" : "en_US"} />
+    <meta name="twitter:card" content="summary" />
+
+    <script type="application/ld+json" set:html={JSON.stringify(person)} />
+    <script is:inline>document.documentElement.classList.add("js");</script>
+  </head>
+  <body>
+    <a class="skip-link" href="#contenido">{lang === "es" ? "Saltar al contenido" : "Skip to content"}</a>
+    <SiteHeader lang={lang} path={path} overlay={overlayHeader} />
+    <main id="contenido">
+      <slot />
+    </main>
+    <SiteFooter lang={lang} />
+
+    <script>
+      // Aparición suave de secciones al entrar en pantalla.
+      const items = document.querySelectorAll<HTMLElement>(".reveal");
+      if ("IntersectionObserver" in window) {
+        const io = new IntersectionObserver(
+          (entries) => {
+            for (const e of entries) {
+              if (e.isIntersecting) {
+                e.target.classList.add("in");
+                io.unobserve(e.target);
+              }
+            }
+          },
+          { rootMargin: "0px 0px -10% 0px", threshold: 0.08 },
+        );
+        items.forEach((el) => io.observe(el));
+      } else {
+        items.forEach((el) => el.classList.add("in"));
+      }
+    </script>
+  </body>
+</html>
