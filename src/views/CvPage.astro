@@ -21,12 +21,13 @@ const cvLinks = [
 ---
 
 <Base lang={lang} title={s.meta.cvTitle} description={s.meta.cvDescription} path="/cv/">
+  <div class="theme-light">
   <article class="cv wrap">
     <header class="top">
       <img class="photo" src="/img/yael.webp" alt={s.profile.photoAlt} width="896" height="1195" />
       <div class="id">
         <p class="kicker">{s.cv.kicker}</p>
-        <h1>Josué Yael Serrano Cano</h1>
+        <h1><em>Josué Yael</em> Serrano Cano</h1>
         <p class="role">{role}</p>
         <dl class="quick">
           <div><dt>{s.cv.languagesLabel}</dt><dd>{languages[lang]}</dd></div>
@@ -89,6 +90,7 @@ const cvLinks = [
       </ul>
     </section>
   </article>
+  </div>
 </Base>
 
 <script>
@@ -98,10 +100,10 @@ const cvLinks = [
 <style>
   .cv { max-width: calc(980px + var(--pad-x) * 2); padding-block: clamp(40px, 6vw, 88px) var(--section-y); display: flex; flex-direction: column; gap: 8px; }
   .top { display: grid; grid-template-columns: 140px 1fr; gap: 28px; align-items: center; padding-bottom: 36px; border-bottom: 1px solid var(--line); }
-  .photo { width: 140px; height: 176px; object-fit: cover; object-position: center 20%; border-radius: var(--radius-m); filter: brightness(.9); }
+  .photo { width: 140px; height: 176px; object-fit: cover; object-position: center 20%; border-radius: var(--radius-m); }
   .id { display: flex; flex-direction: column; gap: 10px; }
-  h1 { font-size: clamp(2rem, 1.3rem + 2.6vw, 3.4rem); font-weight: 800; }
-  .role { color: #c7c7d2; }
+  h1 { font-size: clamp(2rem, 1.3rem + 2.6vw, 3.4rem); font-weight: 300; }
+  .role { color: var(--ink-2); }
   .quick { margin: 8px 0 0; display: flex; flex-wrap: wrap; gap: 10px 32px; }
   .quick dt, .skills dt { font-family: var(--font-mono); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--mute); }
   .quick dd { margin: 2px 0 0; font-size: 14px; }
@@ -109,11 +111,11 @@ const cvLinks = [
   .tools .btn { height: 42px; }
 
   .block { display: grid; grid-template-columns: 200px 1fr; gap: 24px; padding-block: 32px; border-bottom: 1px solid var(--line); }
-  .block h2 { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
-  .summary { font-size: 17px; color: #d6d6de; }
+  .block h2 { font-size: 20px; font-weight: 500; letter-spacing: -0.02em; }
+  .summary { font-size: 17px; color: var(--ink-2); }
   .list { display: flex; flex-direction: column; gap: 22px; }
-  .list h3 { font-size: 18px; font-weight: 700; letter-spacing: -0.02em; }
-  .list p { color: #c7c7d2; font-size: 15px; margin-top: 4px; }
+  .list h3 { font-size: 18px; font-weight: 500; letter-spacing: -0.02em; }
+  .list p { color: var(--ink-2); font-size: 15px; margin-top: 4px; }
   .line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; }
   .tag, .mono { font-family: var(--font-mono); font-size: 12px; color: var(--mute) !important; }
   .skills { margin: 0; display: flex; flex-direction: column; gap: 14px; }

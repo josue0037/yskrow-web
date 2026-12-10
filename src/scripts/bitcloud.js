@@ -8,11 +8,11 @@ export async function mountBitCloud() {
       // Espera la fuente monoespaciada antes de dibujar el atlas (máx. 1.5 s; si no, usa Consolas)
       try {
         await Promise.race([
-          document.fonts.load('700 70px "JetBrains Mono Variable"'),
+          document.fonts.load('700 70px "Azeret Mono Variable"'),
           new Promise(resolve => setTimeout(resolve, 1500))
         ]);
       } catch (err) {
-        console.warn('No se pudo cargar JetBrains Mono, se usa una fuente de respaldo.', err);
+        console.warn('No se pudo cargar Azeret Mono, se usa una fuente de respaldo.', err);
       }
 
       // =====================================================
@@ -247,7 +247,7 @@ export async function mountBitCloud() {
         ctx.fillStyle = '#ffffff';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.font = `700 ${Math.round(CELL_PX * GLYPH_FILL)}px "JetBrains Mono Variable", "JetBrains Mono", "Consolas", monospace`;
+        ctx.font = `700 ${Math.round(CELL_PX * GLYPH_FILL)}px "Azeret Mono Variable", "Azeret Mono", "Consolas", monospace`;
         [...GLYPHS].forEach((ch, i) => {
           const col = i % ATLAS_GRID, row = Math.floor(i / ATLAS_GRID);
           ctx.fillText(ch, col * CELL_PX + CELL_PX / 2, row * CELL_PX + CELL_PX / 2 + CELL_PX * 0.03);

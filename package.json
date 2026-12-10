@@ -11,9 +11,9 @@
     "astro": "astro"
   },
   "dependencies": {
-    "@fontsource-variable/inter": "^5.3.1",
-    "@fontsource-variable/jetbrains-mono": "^5.3.1",
-    "@fontsource-variable/manrope": "^5.3.2",
+    "@fontsource-variable/aleo": "^5.3.1",
+    "@fontsource-variable/azeret-mono": "^5.3.1",
+    "@fontsource-variable/host-grotesk": "^5.3.1",
     "astro": "^7.4.14",
     "simple-icons": "^16.40.0",
     "three": "0.128.0"

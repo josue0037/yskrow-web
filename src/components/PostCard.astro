@@ -1,0 +1,188 @@
+---
+// Un post del blog con estilo de red social (X): cabecera con la marca, texto, imágenes y acciones.
+// Las imágenes se ven en caracteres; al pasar el cursor aparece la foto real.
+import { render } from "astro:content";
+import GlyphImage from "./GlyphImage.astro";
+import Rich from "./Rich.astro";
+import { t, localePath, type Lang } from "../i18n/ui";
+import { formatDate, projectLabels, excerpt, type Post } from "../data/blog";
+import { links as siteLinks } from "../data/site";
+
+interface Props {
+  post: Post;
+  lang: Lang;
+  /** "feed": texto completo (o resumen si es artículo). "full": página del post, sin imágenes (van en el carrusel). */
+  mode?: "feed" | "full";
+  headingLevel?: "h2" | "h3";
+}
+
+const { post, lang, mode = "feed", headingLevel = "h2" } = Astro.props;
+const s = t(lang);
+const { data } = post;
+const href = localePath(lang, `/blog/${post.id}/`);
+const isArticle = Boolean(data.title);
+const showBody = mode === "full" || !isArticle;
+const { Content } = await render(post);
+const media = mode === "feed" ? data.media.slice(0, 4) : [];
+const Heading = headingLevel;
+
+// Firma del post: la marca (logo) o yo con mi foto de GitHub
+const author = data.author === "yael"
+  ? { name: "Yael Serrano", handle: "@josue0037", href: siteLinks.githubPersonal, avatar: "/img/yael-github.webp", photo: true }
+  : { name: "yskrow", handle: s.blog.handle, href: undefined, avatar: "/logo.svg", photo: false };
+---
+
+<article class:list={["post", `media-${media.length}`]} data-project={data.project} lang={data.lang}>
+  <header class="head">
+    <img class:list={["avatar", { photo: author.photo }]} src={author.avatar} alt="" width="40" height="40" />
+    <div class="who">
+      <span class="name">{author.name}</span>
+      {author.href
+        ? <a class="handle" href={author.href} target="_blank" rel="noopener noreferrer">{author.handle}</a>
+        : <span class="handle">{author.handle}</span>}
+      <span class="dot" aria-hidden="true">·</span>
+      <a class="date" href={href}><time datetime={data.date.toISOString()} data-rel>{formatDate(data.date, lang)}</time></a>
+    </div>
+    {data.pinned && <span class="badge">{s.blog.pinned}</span>}
+  </header>
+
+  {isArticle && (
+    <Heading class="title">
+      {mode === "feed" ? <a href={href}><Rich text={data.title ?? ""} /></a> : <Rich text={data.title ?? ""} />}
+    </Heading>
+  )}
+
+  {data.lang !== lang && <p class="lang-note">{s.blog.otherLangNote}</p>}
+
+  <div class="text">
+    {showBody ? <Content /> : <p>{excerpt(post, 240)}</p>}
+  </div>
+
+  {mode === "full" && <slot />}
+
+  {isArticle && mode === "feed" && <a class="read" href={href}>{s.blog.read} <span aria-hidden="true">→</span></a>}
+
+  {media.length > 0 && (
+    <a class="media" href={href} aria-label={`${s.blog.openPost}: ${excerpt(post, 80)}`}>
+      {media.map((m, i) => (
+        <GlyphImage src={m.src} alt={m.alt} ratio={media.length === 1 ? "16 / 10" : "4 / 5"} cut={i === media.length - 1} />
+      ))}
+    </a>
+  )}
+
+  {data.links.length > 0 && (
+    <ul class="links">
+      {data.links.map((l) => <li><a href={l.href} target="_blank" rel="noopener noreferrer">{l.label} <span aria-hidden="true">↗</span></a></li>)}
+    </ul>
+  )}
+
+  <footer class="foot">
+    <ul class="tags">
+      <li class="tag project">{projectLabels[data.project][lang]}</li>
+      {data.tags.map((tag) => <li class="tag">#{tag}</li>)}
+      {data.ai.length > 0 && <li class="tag ai">{s.blog.madeWith} {data.ai.join(", ")}</li>}
+    </ul>
+    <div class="actions">
+      {mode === "feed" && <a class="act" href={href}>{s.blog.openPost}</a>}
+      <button class="act" type="button" data-copy={href} data-done={s.blog.copied}>{s.blog.copyLink}</button>
+      <button class="act" type="button" data-share={href} hidden>{s.blog.share}</button>
+    </div>
+  </footer>
+</article>
+
+<script>
+  // Copiar enlace y compartir (delegado: sirve para todas las tarjetas de la página)
+  const absolute = (path: string) => new URL(path, location.origin).href;
+
+  for (const btn of document.querySelectorAll<HTMLButtonElement>("[data-share]")) {
+    if (typeof navigator.share === "function") btn.hidden = false;
+  }
+
+  document.addEventListener("click", async (e) => {
+    const target = e.target instanceof Element ? e.target : null;
+    const copy = target?.closest<HTMLButtonElement>("[data-copy]");
+    const share = target?.closest<HTMLButtonElement>("[data-share]");
+    if (copy) {
+      const original = copy.textContent;
+      try {
+        await navigator.clipboard.writeText(absolute(copy.dataset.copy ?? "/"));
+        copy.textContent = copy.dataset.done ?? original;
+        window.setTimeout(() => (copy.textContent = original), 1800);
+      } catch (err) {
+        console.warn("No se pudo copiar el enlace.", err);
+      }
+    } else if (share) {
+      try {
+        await navigator.share({ url: absolute(share.dataset.share ?? "/"), title: document.title });
+      } catch (err) {
+        if (!(err instanceof DOMException && err.name === "AbortError")) console.warn("No se pudo compartir.", err);
+      }
+    }
+  });
+
+  // Fechas recientes en relativo ("hace 3 h"), como en las redes; las viejas se quedan con fecha
+  const rtf = new Intl.RelativeTimeFormat(document.documentElement.lang || "es", { numeric: "auto", style: "short" });
+  const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [["minute", 60], ["hour", 24], ["day", 7]];
+  for (const time of document.querySelectorAll<HTMLTimeElement>("time[data-rel]")) {
+    let value = (Date.now() - new Date(time.dateTime).getTime()) / 60000;   // minutos
+    if (value < 0) continue;
+    for (const [unit, size] of UNITS) {
+      if (value < size) {
+        time.title = time.textContent ?? "";
+        time.textContent = rtf.format(-Math.max(1, Math.round(value)), unit);
+        break;
+      }
+      value /= size;
+    }
+  }
+</script>
+
+<style>
+  .post {
+    display: flex; flex-direction: column; gap: 14px;
+    padding: 24px 0 26px; border-bottom: 1px solid var(--line);
+  }
+  .head { display: flex; align-items: center; gap: 12px; }
+  .avatar { width: 40px; height: 40px; padding: 7px; border-radius: 50%; background: #0d0d12; flex: none; }
+  .avatar.photo { padding: 0; object-fit: cover; }
+  a.handle { text-decoration: none; }
+  a.handle:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .who { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; min-width: 0; font-size: 15px; }
+  .name { font-weight: 600; }
+  .handle, .dot, .date { color: var(--mute); }
+  .date { text-decoration: none; }
+  .date:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .badge {
+    margin-left: auto; font-family: var(--font-mono); font-size: 11px; letter-spacing: .06em; text-transform: uppercase;
+    color: var(--accent); border: 1px solid currentColor; padding: 3px 8px; border-radius: var(--radius-s);
+  }
+  .title { font-size: clamp(24px, 2.4vw, 32px); font-weight: 300; letter-spacing: -0.03em; line-height: 1.1; }
+  .title a { text-decoration: none; }
+  .title a:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 6px; }
+  .lang-note { font-family: var(--font-mono); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--mute); }
+  .text { display: flex; flex-direction: column; gap: 12px; font-size: 17px; line-height: 1.55; color: var(--ink); }
+  .text :global(p) { margin: 0; }
+  .text :global(a) { color: var(--accent); text-underline-offset: 3px; }
+  .read { align-self: flex-start; font-family: var(--font-mono); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink); text-underline-offset: 4px; }
+
+  .media { display: grid; gap: 6px; margin-top: 4px; text-decoration: none; }
+  .media-2 .media, .media-4 .media { grid-template-columns: 1fr 1fr; }
+  .media-3 .media { grid-template-columns: 1fr 1fr; }
+  .media-3 .media > :global(:first-child) { grid-row: span 2; }
+  .media:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+
+  .links { display: flex; flex-wrap: wrap; gap: 8px 18px; }
+  .links a { font-family: var(--font-mono); font-size: 13px; color: var(--ink); text-underline-offset: 4px; }
+
+  .foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; margin-top: 2px; }
+  .tags { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tag { font-family: var(--font-mono); font-size: 12px; color: var(--mute); }
+  .tag.project { color: var(--ink); background: var(--surface-2); padding: 2px 8px; border-radius: var(--radius-s); }
+  .tag.ai { color: var(--accent); }
+  .actions { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+  .act {
+    font-family: var(--font-mono); font-size: 11px; letter-spacing: .06em; text-transform: uppercase;
+    color: var(--mute); background: none; border: 0; padding: 6px 0; cursor: pointer; text-decoration: none;
+  }
+  .act:hover { color: var(--ink); }
+</style>

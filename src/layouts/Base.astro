@@ -1,7 +1,7 @@
 ---
-import "@fontsource-variable/manrope";
-import "@fontsource-variable/inter";
-import "@fontsource-variable/jetbrains-mono";
+import "@fontsource-variable/host-grotesk";
+import "@fontsource-variable/aleo";
+import "@fontsource-variable/azeret-mono";
 import "../styles/global.css";
 import SiteHeader from "../components/SiteHeader.astro";
 import SiteFooter from "../components/SiteFooter.astro";
@@ -16,13 +16,17 @@ interface Props {
   path: string;
   /** El encabezado flota sobre el hero (inicio) o va sólido (resto). */
   overlayHeader?: boolean;
+  /** Imagen para compartir (ruta en /public). Por defecto, la foto de perfil. */
+  image?: string;
+  type?: "website" | "article";
 }
 
-const { lang, title, description, path, overlayHeader = false } = Astro.props;
+const { lang, title, description, path, overlayHeader = false, image = "/img/yael-og.jpg", type = "website" } = Astro.props;
 const site = Astro.site ?? new URL("https://yskrow.com");
 const canonical = new URL(localePath(lang, path), site).href;
 const alternates = (["es", "en"] as const).map((l) => ({ lang: l, href: new URL(localePath(l, path), site).href }));
-const ogImage = new URL("/img/yael-og.jpg", site).href;
+const ogImage = new URL(image, site).href;
+const personImage = new URL("/img/yael-og.jpg", site).href;
 
 const person = {
   "@context": "https://schema.org",
@@ -30,7 +34,7 @@ const person = {
   name: "Josué Yael Serrano Cano",
   alternateName: "Yael Serrano",
   url: site.href,
-  image: ogImage,
+  image: personImage,
   jobTitle: lang === "es" ? "Estudiante de Ingeniería en Sistemas Computacionales" : "Computer Systems Engineering student",
   knowsLanguage: ["es", "en"],
   sameAs: [links.linkedin, links.githubPersonal, links.githubBrand],
@@ -50,13 +54,13 @@ const person = {
     <link rel="icon" type="image/svg+xml" href="/logo.svg" />
     <meta name="theme-color" content="#07070b" />
 
-    <meta property="og:type" content="website" />
+    <meta property="og:type" content={type} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
     <meta property="og:image" content={ogImage} />
     <meta property="og:locale" content={lang === "es" ? "es_MX" : "en_US"} />
-    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:card" content={type === "article" ? "summary_large_image" : "summary"} />
 
     <script type="application/ld+json" set:html={JSON.stringify(person)} />
     <script is:inline>document.documentElement.classList.add("js");</script>

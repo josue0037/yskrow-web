@@ -57,7 +57,7 @@ const items = tech.map((t) => ({ name: t.name, path: bySlug.get(t.slug)?.path })
   .group { display: flex; align-items: center; gap: clamp(32px, 5vw, 72px); padding-right: clamp(32px, 5vw, 72px); }
   .item {
     display: flex; align-items: center; gap: 12px; white-space: nowrap; color: #fffbfb;
-    font-family: var(--font-display); font-weight: 700; font-size: clamp(14px, 1.4vw, 19px); letter-spacing: -0.01em;
+    font-family: var(--font-display); font-weight: 500; font-size: clamp(14px, 1.4vw, 19px); letter-spacing: -0.01em;
     opacity: .6; transition: opacity .4s, transform .4s var(--ease-out-expo);
   }
   .item:hover { opacity: 1; transform: translateY(-2px); }

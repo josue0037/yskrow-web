@@ -1,4 +1,5 @@
 ---
+import Rich from "./Rich.astro";
 import { t, localePath, type Lang } from "../i18n/ui";
 import { education, languages, links, profileChips } from "../data/site";
 
@@ -16,7 +17,8 @@ const s = t(lang);
   </figure>
 
   <div class="text reveal">
-    <h2 id="profile-title">{s.profile.title}</h2>
+    <div class="ruled chapter-rule"><p class="chapter"><b>04</b> {s.nav.cv}</p></div>
+    <h2 id="profile-title"><Rich text={s.profile.title} /></h2>
     <p class="bio">{s.profile.bio}</p>
 
     <dl class="facts">
@@ -47,19 +49,15 @@ const s = t(lang);
 <style>
   .profile { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(32px, 5vw, 80px); align-items: center; }
   .photo { margin: 0; position: relative; border-radius: var(--radius-l); overflow: hidden; background: var(--surface); aspect-ratio: 4 / 5; }
-  .photo img { width: 100%; height: 100%; object-fit: cover; object-position: center 20%; filter: brightness(.86) contrast(1.04); }
-  /* Suaviza el fondo blanco de la foto contra el tema oscuro */
-  .photo::after {
-    content: ""; position: absolute; inset: 0; pointer-events: none;
-    background: linear-gradient(to bottom, rgba(7,7,11,.25), transparent 30%, transparent 60%, rgba(7,7,11,.55));
-    box-shadow: inset 0 0 0 1px rgba(255,255,255,.06);
-  }
+  .photo img { width: 100%; height: 100%; object-fit: cover; object-position: center 20%; }
+  .photo::after { content: ""; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 0 1px var(--line); }
+  .chapter-rule { padding-top: 22px; }
   .text { display: flex; flex-direction: column; gap: 24px; }
-  h2 { font-size: var(--text-h2); font-weight: 800; }
-  .bio { color: #c7c7d2; font-size: 17px; max-width: 62ch; }
+  h2 { font-size: var(--text-h2); font-weight: 300; }
+  .bio { color: var(--ink-2); font-size: 17px; max-width: 62ch; }
   .facts { margin: 0; border-top: 1px solid var(--line); }
   .row { padding: 14px 0; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 4px; }
-  dt { font-family: var(--font-display); font-weight: 700; }
+  dt { font-family: var(--font-display); font-weight: 500; }
   dd { margin: 0; font-family: var(--font-mono); font-size: 12px; color: var(--mute); }
   .chips { display: flex; flex-wrap: wrap; gap: 8px; }
   .actions { display: flex; flex-wrap: wrap; gap: 12px; }

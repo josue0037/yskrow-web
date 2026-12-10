@@ -1,0 +1,166 @@
+---
+// Blog: feed tipo X (una columna) y galería tipo Instagram (cuadrícula), con filtro por proyecto y orden por fecha.
+import Base from "../layouts/Base.astro";
+import PostCard from "../components/PostCard.astro";
+import GlyphImage from "../components/GlyphImage.astro";
+import Rich from "../components/Rich.astro";
+import { t, localePath, type Lang } from "../i18n/ui";
+import { getPosts, usedProjects, projectLabels, excerpt } from "../data/blog";
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const s = t(lang);
+const posts = await getPosts();
+const projects = usedProjects(posts);
+const withMedia = posts.filter((p) => p.data.media.length > 0);
+---
+
+<Base lang={lang} title={s.blog.metaTitle} description={s.blog.metaDescription} path="/blog/">
+  <div class="theme-light">
+    <section class="blog wrap" aria-labelledby="blog-title" data-blog>
+      <aside class="side">
+        <div class="ruled side-rule"><p class="chapter"><b>yskrow</b> {s.nav.blog}</p></div>
+        <h1 id="blog-title"><Rich text={s.blog.title} /></h1>
+        <p class="lead">{s.blog.lead}</p>
+
+        <div class="controls">
+          <div class="toggle" role="group" aria-label={s.blog.view}>
+            <button type="button" data-view="feed" aria-pressed="true">{s.blog.feed}</button>
+            <button type="button" data-view="gallery" aria-pressed="false">{s.blog.gallery}</button>
+          </div>
+          <div class="toggle" role="group" aria-label={s.blog.sort}>
+            <button type="button" data-sort="newest" aria-pressed="true">{s.blog.newest}</button>
+            <button type="button" data-sort="oldest" aria-pressed="false">{s.blog.oldest}</button>
+          </div>
+          {projects.length > 1 && (
+            <div class="filters" role="group" aria-label={s.blog.filter}>
+              <button type="button" data-filter="" aria-pressed="true">{s.blog.all}</button>
+              {projects.map((p) => <button type="button" data-filter={p} aria-pressed="false">{projectLabels[p][lang]}</button>)}
+            </div>
+          )}
+        </div>
+      </aside>
+
+      <div class="main">
+        <ol class="feed" data-panel="feed">
+          {posts.map((post) => (
+            <li data-project={post.data.project} data-time={post.data.date.getTime()} data-pinned={post.data.pinned ? "1" : undefined}><PostCard post={post} lang={lang} /></li>
+          ))}
+        </ol>
+
+        <ul class="gallery" data-panel="gallery" hidden>
+          {withMedia.map((post) => (
+            <li data-project={post.data.project} data-time={post.data.date.getTime()} data-pinned={post.data.pinned ? "1" : undefined}>
+              <a href={localePath(lang, `/blog/${post.id}/`)} aria-label={`${s.blog.openPost}: ${excerpt(post, 80)}`}>
+                <GlyphImage src={post.data.media[0].src} alt={post.data.media[0].alt} ratio="1 / 1" cut={false} />
+                {post.data.media.length > 1 && <span class="count" aria-hidden="true">1/{post.data.media.length}</span>}
+              </a>
+            </li>
+          ))}
+        </ul>
+
+        <p class="empty" data-empty hidden>{s.blog.empty}</p>
+      </div>
+    </section>
+  </div>
+</Base>
+
+<script>
+  // Cambio Feed/Galería, filtro por proyecto y orden por fecha. Sin JS se ve el feed completo (más recientes arriba).
+  for (const root of document.querySelectorAll<HTMLElement>("[data-blog]")) {
+    const views = [...root.querySelectorAll<HTMLButtonElement>("[data-view]")];
+    const filters = [...root.querySelectorAll<HTMLButtonElement>("[data-filter]")];
+    const sorts = [...root.querySelectorAll<HTMLButtonElement>("[data-sort]")];
+    const panels = [...root.querySelectorAll<HTMLElement>("[data-panel]")];
+    const empty = root.querySelector<HTMLElement>("[data-empty]");
+    let view = "feed";
+    let project = "";
+    let order = "newest";
+
+    // Reacomoda cada lista por fecha (los nodos se mueven, no se vuelven a crear)
+    const sortPanels = () => {
+      const dir = order === "oldest" ? 1 : -1;
+      for (const panel of panels) {
+        const items = [...panel.querySelectorAll<HTMLElement>(":scope > li")];
+        items
+          // En "más recientes" los fijados siguen arriba, como en la carga inicial
+          .toSorted((a, b) => (order === "newest" ? Number(!!b.dataset.pinned) - Number(!!a.dataset.pinned) : 0)
+            || dir * (Number(a.dataset.time) - Number(b.dataset.time)))
+          .forEach((item) => panel.append(item));
+      }
+    };
+
+    const apply = () => {
+      views.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.view === view)));
+      filters.forEach((b) => b.setAttribute("aria-pressed", String((b.dataset.filter ?? "") === project)));
+      sorts.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.sort === order)));
+      let visible = 0;
+      for (const panel of panels) {
+        const active = panel.dataset.panel === view;
+        panel.hidden = !active;
+        for (const item of panel.querySelectorAll<HTMLElement>(":scope > li")) {
+          const show = !project || item.dataset.project === project;
+          item.hidden = !show;
+          if (active && show) visible++;
+        }
+      }
+      // Las imágenes que se acaban de mostrar se dibujan solas al entrar en pantalla
+      if (empty) empty.hidden = visible > 0;
+    };
+
+    views.forEach((b) => b.addEventListener("click", () => { view = b.dataset.view ?? "feed"; apply(); }));
+    filters.forEach((b) => b.addEventListener("click", () => { project = b.dataset.filter ?? ""; apply(); }));
+    sorts.forEach((b) => b.addEventListener("click", () => {
+      const next = b.dataset.sort ?? "newest";
+      if (next === order) return;
+      order = next;
+      sortPanels();
+      apply();
+    }));
+  }
+</script>
+
+<style>
+  .blog {
+    display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: clamp(32px, 6vw, 96px);
+    padding-block: clamp(40px, 6vw, 88px) var(--section-y); align-items: start;
+  }
+  .side { position: sticky; top: 32px; display: flex; flex-direction: column; gap: 20px; }
+  .side-rule { padding-top: 22px; }
+  h1 { font-size: var(--text-h2); font-weight: 300; }
+  .lead { color: var(--mute); max-width: 40ch; }
+  .controls { display: flex; flex-direction: column; gap: 16px; margin-top: 8px; }
+  .toggle, .filters { display: flex; flex-wrap: wrap; gap: 6px; }
+  .toggle { padding: 3px; background: var(--surface-2); border-radius: var(--radius-s); align-self: flex-start; }
+  button {
+    font-family: var(--font-mono); font-size: 11px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase;
+    height: 32px; padding: 0 12px; border-radius: 2px; cursor: pointer; color: var(--mute);
+    background: transparent; border: 1px solid transparent; transition: color .2s, background-color .2s, border-color .2s;
+  }
+  button:hover { color: var(--ink); }
+  .toggle button[aria-pressed="true"] { background: var(--bg); color: var(--ink); }
+  .filters button { border-color: var(--line-strong); }
+  .filters button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+
+  .main { min-width: 0; }
+  .feed { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+  .feed > li[hidden], .gallery > li[hidden] { display: none; }
+
+  .gallery { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .gallery a { position: relative; display: block; }
+  .gallery :global(.glyph) { border-radius: 2px; }
+  .count {
+    position: absolute; top: 8px; right: 8px; font-family: var(--font-mono); font-size: 11px; color: #fff;
+    background: rgba(0,0,0,.55); padding: 2px 6px; border-radius: 2px;
+  }
+  .empty { color: var(--mute); padding: 24px 0; }
+
+  @media (max-width: 900px) {
+    .blog { grid-template-columns: 1fr; }
+    .side { position: static; }
+    .gallery { gap: 3px; }
+  }
+</style>

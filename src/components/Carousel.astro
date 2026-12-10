@@ -1,0 +1,172 @@
+---
+// Carrusel tipo Instagram: deslizar (scroll-snap), flechas y puntos.
+// La altura sigue la proporción de la primera imagen (entre 4:5 y 1.91:1, como Instagram),
+// así las capturas anchas no quedan con franjas negras en el teléfono.
+// Al tocar una imagen se abre un visor a pantalla completa con todas las del post.
+import GlyphImage from "./GlyphImage.astro";
+import { t, type Lang } from "../i18n/ui";
+import { imageSize } from "../utils/imageSize";
+
+interface Props {
+  media: { src: string; alt: string }[];
+  lang: Lang;
+}
+
+const { media, lang } = Astro.props;
+const s = t(lang);
+const many = media.length > 1;
+
+const MIN_RATIO = 4 / 5;
+const MAX_RATIO = 1.91;
+const first = media[0] ? imageSize(media[0].src) : null;
+const ratio = first ? Math.min(MAX_RATIO, Math.max(MIN_RATIO, first.width / first.height)) : 1;
+---
+
+<div class="carousel" data-carousel aria-roledescription="carousel" style={`--ratio: ${ratio.toFixed(4)}`}>
+  <ul class="track" data-track>
+    {media.map((m, i) => (
+      <li class="slide" aria-roledescription="slide" aria-label={`${s.blog.slide} ${i + 1} ${s.blog.of} ${media.length}`}>
+        <GlyphImage src={m.src} alt={m.alt} ratio="auto" reveal="settle" cut={false} eager={i === 0} class="contain" />
+        <button class="zoom" type="button" data-zoom={i} aria-label={`${s.blog.zoom}: ${m.alt}`}></button>
+      </li>
+    ))}
+  </ul>
+  {many && (
+    <>
+      <button class="nav prev" type="button" data-prev aria-label={s.blog.prev}>←</button>
+      <button class="nav next" type="button" data-next aria-label={s.blog.next}>→</button>
+      <div class="dots" aria-hidden="true">{media.map((_, i) => <i class:list={{ on: i === 0 }}></i>)}</div>
+    </>
+  )}
+
+  <dialog class="viewer" data-viewer aria-label={s.blog.zoom}>
+    <ul class="v-track" data-v-track>
+      {media.map((m, i) => (
+        <li class="v-slide" aria-label={`${s.blog.slide} ${i + 1} ${s.blog.of} ${media.length}`}>
+          <img src={m.src} alt={m.alt} loading="lazy" decoding="async" />
+        </li>
+      ))}
+    </ul>
+    <p class="v-count" data-v-count aria-live="polite">1 / {media.length}</p>
+    <button class="v-close" type="button" data-v-close aria-label={s.blog.close}>✕</button>
+    {many && (
+      <>
+        <button class="nav prev" type="button" data-v-prev aria-label={s.blog.prev}>←</button>
+        <button class="nav next" type="button" data-v-next aria-label={s.blog.next}>→</button>
+      </>
+    )}
+  </dialog>
+</div>
+
+<script>
+  /** Scroll horizontal con índice: flechas, teclado y seguimiento del dedo. El índice sale de la posición del scroll. */
+  function slider(track: HTMLElement, onChange: (i: number) => void) {
+    const slides = [...track.children] as HTMLElement[];
+    let index = 0;
+    let pending = false; // durante un salto animado el índice ya es el destino
+    const sync = () => {
+      const width = track.clientWidth;
+      if (pending || !width) return;
+      const next = Math.max(0, Math.min(slides.length - 1, Math.round(track.scrollLeft / width)));
+      if (next === index) return;
+      index = next;
+      onChange(index);
+    };
+    const go = (i: number, behavior: ScrollBehavior = "smooth") => {
+      const target = Math.max(0, Math.min(slides.length - 1, i));
+      if (target === index && behavior !== "instant") return;
+      pending = behavior === "smooth";
+      index = target;
+      onChange(index);
+      track.scrollTo({ left: slides[target].offsetLeft, behavior });
+    };
+    track.addEventListener("scroll", sync, { passive: true });
+    track.addEventListener("scrollend", () => { pending = false; sync(); });
+    return { go, get index() { return index; }, count: slides.length };
+  }
+
+  for (const root of document.querySelectorAll<HTMLElement>("[data-carousel]")) {
+    const track = root.querySelector<HTMLElement>("[data-track]");
+    const dialog = root.querySelector<HTMLDialogElement>("[data-viewer]");
+    const vTrack = root.querySelector<HTMLElement>("[data-v-track]");
+    const count = root.querySelector<HTMLElement>("[data-v-count]");
+    if (!track || !dialog || !vTrack || !count) continue;
+    const dots = [...root.querySelectorAll<HTMLElement>(".dots i")];
+
+    const main = slider(track, (i) => dots.forEach((d, k) => d.classList.toggle("on", k === i)));
+    const view = slider(vTrack, (i) => { count.textContent = `${i + 1} / ${view.count}`; });
+
+    root.querySelector("[data-prev]")?.addEventListener("click", () => main.go(main.index - 1));
+    root.querySelector("[data-next]")?.addEventListener("click", () => main.go(main.index + 1));
+    track.addEventListener("keydown", (e) => {
+      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+      e.preventDefault(); // sin esto el scroll nativo de la tecla compite con el salto
+      main.go(main.index + (e.key === "ArrowRight" ? 1 : -1));
+    });
+
+    // Visor: abre en la imagen tocada; al cerrar, el carrusel queda en la última que se vio
+    root.querySelectorAll<HTMLButtonElement>("[data-zoom]").forEach((b) => b.addEventListener("click", () => {
+      dialog.showModal();
+      view.go(Number(b.dataset.zoom), "instant");
+    }));
+    dialog.addEventListener("close", () => main.go(view.index, "instant"));
+    root.querySelector("[data-v-close]")?.addEventListener("click", () => dialog.close());
+    root.querySelector("[data-v-prev]")?.addEventListener("click", () => view.go(view.index - 1));
+    root.querySelector("[data-v-next]")?.addEventListener("click", () => view.go(view.index + 1));
+    dialog.addEventListener("keydown", (e) => {
+      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+      e.preventDefault(); // sin esto el scroll nativo de la tecla compite con el salto
+      view.go(view.index + (e.key === "ArrowRight" ? 1 : -1));
+    });
+  }
+</script>
+
+<style>
+  .carousel { position: relative; }
+  .track {
+    display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none;
+    border-radius: var(--radius-window); background: #0d0d12;
+  }
+  .track::-webkit-scrollbar { display: none; }
+  .slide {
+    position: relative; flex: 0 0 100%; scroll-snap-align: center; display: grid; place-items: center;
+    aspect-ratio: var(--ratio); max-height: 78svh;
+  }
+  .slide :global(.glyph) { width: 100%; height: 100%; aspect-ratio: auto; border-radius: 0; }
+  .slide :global(.glyph.contain img) { object-fit: contain; }
+  .zoom { position: absolute; inset: 0; border: 0; padding: 0; background: none; cursor: zoom-in; }
+  .zoom:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; }
+  .nav {
+    position: absolute; top: 50%; translate: 0 -50%; width: 40px; height: 40px; border-radius: 50%;
+    border: 0; cursor: pointer; background: rgba(255,255,255,.88); color: #111; font-size: 16px;
+    opacity: .85; transition: opacity .2s; z-index: 1;
+  }
+  .nav:hover { opacity: 1; }
+  .prev { left: 12px; }
+  .next { right: 12px; }
+  .dots { position: absolute; bottom: 12px; left: 0; right: 0; display: flex; justify-content: center; gap: 6px; pointer-events: none; }
+  .dots i { width: 6px; height: 6px; border-radius: 50%; background: rgba(255,255,255,.45); transition: background-color .2s, transform .2s; }
+  .dots i.on { background: #fff; transform: scale(1.2); }
+
+  /* Visor a pantalla completa */
+  .viewer {
+    width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0;
+    border: 0; background: #000; color: #fff; overflow: hidden;
+  }
+  .viewer::backdrop { background: #000; }
+  .v-track { display: flex; height: 100%; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior: contain; }
+  .v-track::-webkit-scrollbar { display: none; }
+  .v-slide { flex: 0 0 100%; height: 100%; scroll-snap-align: center; display: grid; place-items: center; padding: 56px 0; }
+  .v-slide img { max-width: 100%; max-height: 100%; object-fit: contain; }
+  .v-count {
+    position: absolute; top: 16px; left: 50%; translate: -50% 0;
+    font-family: var(--font-mono); font-size: 12px; letter-spacing: .06em; color: rgba(255,255,255,.75);
+  }
+  .v-close {
+    position: absolute; top: 8px; right: 8px; width: 44px; height: 44px; border: 0; border-radius: 50%;
+    background: rgba(255,255,255,.12); color: #fff; font-size: 18px; cursor: pointer;
+  }
+  .v-close:hover { background: rgba(255,255,255,.22); }
+  :global(html:has(dialog.viewer[open])) { overflow: hidden; }
+  @media (hover: none) { .nav { display: none; } }
+</style>

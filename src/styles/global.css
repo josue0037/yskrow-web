@@ -1,24 +1,47 @@
-/* Tokens: mismos valores que las variables "yskrow" de Figma (modo Noche). */
-:root {
+/* Tokens. El sitio abre y cierra en oscuro (hero, contacto, pie) y el centro va en claro (.theme-light).
+   Lenguaje visual: etiquetas mono en mayúsculas, botones de esquina cortada, reglas finas con cruces,
+   títulos ligeros que combinan serif y grotesk. */
+:root, .theme-dark {
   --bg: #07070b;
   --surface: #101017;
-  --surface-2: #181821;
+  --surface-2: #1b1b24;
   --line: #272731;
+  --line-strong: #3a3a46;
   --ink: #f4f4f7;
+  --ink-2: #c7c7d2;
   --mute: #9b9bab;
   --accent: #3ddc97;
   --accent-ink: #04140c;
-
-  --font-display: "Manrope Variable", "Manrope", system-ui, sans-serif;
-  --font-body: "Inter Variable", "Inter", system-ui, sans-serif;
-  --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, Consolas, monospace;
+  color-scheme: dark;
+}
+.theme-light {
+  --bg: #ffffff;
+  --surface: #f4f4f4;
+  --surface-2: #ececec;
+  --line: #e8e8e8;
+  --line-strong: #d2d2d2;
+  --ink: #1c1c1c;
+  --ink-2: #3d3d3d;
+  --mute: #6b6b6b;
+  --accent: #0f8f5a;      /* el verde de yskrow, oscurecido para que se lea sobre blanco */
+  --accent-ink: #ffffff;
+  color-scheme: light;
+  background: var(--bg); color: var(--ink);
+}
+:root {
+  --font-display: "Host Grotesk Variable", "Host Grotesk", system-ui, sans-serif;
+  --font-serif: "Aleo Variable", "Aleo", Georgia, serif;
+  --font-body: "Host Grotesk Variable", "Host Grotesk", system-ui, sans-serif;
+  --font-mono: "Azeret Mono Variable", "Azeret Mono", ui-monospace, Consolas, monospace;
 
   --pad-x: clamp(20px, 4vw, 64px);
   --max-w: 1312px;
   --section-y: clamp(72px, 9vw, 140px);
-  --radius-s: 12px;
-  --radius-m: 20px;
-  --radius-l: 28px;
+  --radius-s: 4px;     /* tarjetas y controles: planos, esquinas casi rectas */
+  --radius-m: 4px;
+  --radius-l: 6px;
+  --radius-window: 20px; /* solo para "ventanas" de interfaz (la terminal), con sombra suave */
+  --cut: 10px;          /* tamaño de la esquina cortada de los botones */
 
   --text-hero: clamp(2.3rem, 1.2rem + 3.4vw, 4.25rem);
   --text-h2: clamp(2rem, 1.2rem + 2.6vw, 3.4rem);
@@ -38,6 +61,8 @@ body {
 img { display: block; max-width: 100%; height: auto; }
 a { color: inherit; }
 h1, h2, h3 { font-family: var(--font-display); margin: 0; letter-spacing: -0.03em; line-height: 1.02; }
+/* Títulos: grotesk ligera; la primera frase va en serif (marcada con <em> en el texto) */
+h1 em, h2 em, h3 em { font-family: var(--font-serif); font-style: normal; font-weight: 300; letter-spacing: -0.02em; }
 p { margin: 0; }
 ul { margin: 0; padding: 0; list-style: none; }
 ::selection { background: var(--accent); color: var(--accent-ink); }
@@ -53,31 +78,54 @@ ul { margin: 0; padding: 0; list-style: none; }
 .section { padding-block: var(--section-y); }
 
 .section-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 16px 40px; margin-bottom: clamp(32px, 4vw, 56px); }
-.section-head h2 { font-size: var(--text-h2); font-weight: 800; max-width: 16ch; }
+.section-head h2 { font-size: var(--text-h2); font-weight: 300; max-width: 18ch; }
 .section-head p { color: var(--mute); max-width: 46ch; }
 
 .kicker { font-family: var(--font-mono); font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: var(--mute); }
 
+/* Marca de capítulo: bloque de color pequeño + número y nombre en mono */
+.chapter {
+  display: flex; align-items: center; gap: 10px; width: 100%;
+  font-family: var(--font-mono); font-size: 12px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; color: var(--mute);
+}
+.chapter::before { content: ""; width: 14px; height: 7px; background: var(--accent); flex: none; }
+.chapter b { color: var(--ink); font-weight: 500; }
+
+/* Regla fina con cruces de registro en los extremos */
+.ruled { position: relative; border-top: 1px solid var(--line); }
+.ruled::before, .ruled::after {
+  content: "+"; position: absolute; top: 0; transform: translate(-50%, -54%);
+  font-family: var(--font-mono); font-size: 14px; line-height: 1; color: var(--line-strong); background: var(--paper, var(--bg)); padding: 0 2px;
+}
+.ruled::before { left: 0; }
+.ruled::after { left: 100%; }
+
+/* Banda gris de trabajo dentro de la zona clara */
+.band { --paper: var(--surface); background: var(--surface); }
+
+.section-head.ruled { padding-top: 22px; }
+.section-head .chapter { flex-basis: 100%; max-width: none; color: var(--mute); }
+
 /* Botones */
+/* Botones: rectos, con la esquina inferior derecha cortada en diagonal y texto mono en mayúsculas */
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 10px;
-  height: 48px; padding: 0 22px; border-radius: 999px; border: 1px solid transparent;
-  font-family: var(--font-display); font-weight: 700; font-size: 14px; letter-spacing: .01em;
+  height: 44px; padding: 0 20px; border-radius: 0; border: 0;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%);
+  font-family: var(--font-mono); font-weight: 500; font-size: 12px; letter-spacing: .06em; text-transform: uppercase;
   text-decoration: none; cursor: pointer; white-space: nowrap;
   transition: transform .35s var(--ease-out-expo), background-color .25s, color .25s, border-color .25s, box-shadow .35s var(--ease-out-expo);
 }
 .btn:active { transform: translateY(1px) scale(.98); }
 .btn-primary { background: var(--ink); color: var(--bg); }
-.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 0 0 4px rgba(255,255,255,.12), 0 12px 32px rgba(255,255,255,.12); }
-.btn-ghost { background: rgba(14,15,24,.5); color: var(--ink); border-color: rgba(255,255,255,.28); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
-.btn-ghost:hover { border-color: #fff; background: rgba(255,255,255,.08); transform: translateY(-2px); }
-.btn-dark { background: var(--surface-2); color: var(--ink); border-color: var(--line); }
-.btn-dark:hover { border-color: var(--mute); transform: translateY(-2px); }
+.btn-primary:hover { transform: translateY(-2px); background: color-mix(in srgb, var(--ink) 86%, var(--bg)); }
+.btn-ghost, .btn-dark { background: var(--surface-2); color: var(--ink); }
+.btn-ghost:hover, .btn-dark:hover { background: var(--line-strong); transform: translateY(-2px); }
 .btn .arrow { transition: transform .35s var(--ease-out-expo); }
 .btn:hover .arrow { transform: translateX(4px); }
 
 .chip {
-  display: inline-flex; align-items: center; height: 30px; padding: 0 12px; border-radius: 999px;
+  display: inline-flex; align-items: center; height: 30px; padding: 0 12px; border-radius: var(--radius-s);
   font-family: var(--font-mono); font-size: 12px; color: var(--ink);
   background: var(--surface-2); border: 1px solid var(--line);
 }

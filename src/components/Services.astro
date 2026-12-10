@@ -1,4 +1,5 @@
 ---
+import Rich from "./Rich.astro";
 import { t, type Lang } from "../i18n/ui";
 import { services, steps } from "../data/site";
 
@@ -11,8 +12,9 @@ const s = t(lang);
 ---
 
 <section id="servicios" class="section wrap" aria-labelledby="services-title">
-  <div class="section-head reveal">
-    <h2 id="services-title">{s.services.title}</h2>
+  <div class="section-head ruled reveal">
+    <p class="chapter"><b>02</b> {s.nav.services}</p>
+    <h2 id="services-title"><Rich text={s.services.title} /></h2>
     <p>{s.services.lead}</p>
   </div>
 
@@ -40,7 +42,7 @@ const s = t(lang);
     </div>
 
     <!-- Terminal: cada servicio "se ejecuta" como un comando -->
-    <div class="term" aria-label={s.services.terminal}>
+    <div class="term theme-dark" aria-label={s.services.terminal}>
       <div class="term-bar" aria-hidden="true">
         <i></i><i></i><i></i>
         <span>yskrow — zsh</span>
@@ -74,7 +76,8 @@ const s = t(lang);
 </section>
 
 <section id="proceso" class="section wrap process" aria-labelledby="process-title">
-  <h2 id="process-title" class="reveal">{s.process.title}</h2>
+  <div class="ruled process-rule reveal"><p class="chapter"><b>03</b> {s.nav.process}</p></div>
+  <h2 id="process-title" class="reveal"><Rich text={s.process.title} /></h2>
   <ol class="steps">
     {steps.map((step, i) => (
       <li class="step reveal">
@@ -154,13 +157,13 @@ const s = t(lang);
     content: ""; position: absolute; left: -1px; top: 18px; bottom: 18px; width: 3px; border-radius: 3px;
     background: var(--accent); transform: scaleY(0); transition: transform .45s var(--ease-out-expo);
   }
-  .pick:hover { border-color: #3a3a46; transform: translateX(4px); }
-  .pick[aria-selected="true"] { background: var(--surface); border-color: #34343f; }
+  .pick:hover { border-color: var(--line-strong); transform: translateX(4px); }
+  .pick[aria-selected="true"] { background: var(--bg); border-color: var(--line-strong); }
   .pick[aria-selected="true"]::before { transform: scaleY(1); }
   .num { font-family: var(--font-mono); font-size: 13px; color: var(--mute); padding-top: 4px; }
   .pick[aria-selected="true"] .num { color: var(--accent); }
   .pick-text { display: flex; flex-direction: column; gap: 6px; }
-  .pick-title { font-family: var(--font-display); font-weight: 700; font-size: clamp(20px, 1.6vw, 24px); letter-spacing: -0.03em; }
+  .pick-title { font-family: var(--font-display); font-weight: 500; font-size: clamp(20px, 1.6vw, 24px); letter-spacing: -0.03em; }
   .pick-desc {
     color: var(--mute); font-size: 14px; line-height: 1.5; overflow: hidden;
     max-height: 0; opacity: 0;
@@ -175,12 +178,12 @@ const s = t(lang);
 
   /* ---------- Terminal ---------- */
   .term {
-    position: relative; overflow: hidden; border-radius: var(--radius-l); min-height: 440px;
+    position: relative; overflow: hidden; border-radius: var(--radius-window); min-height: 440px;
     background:
       radial-gradient(120% 90% at 100% 0%, rgba(61,220,151,.10), transparent 55%),
       linear-gradient(#0b0b11, #0b0b11);
     border: 1px solid var(--line);
-    box-shadow: 0 40px 80px -40px rgba(0,0,0,.8), inset 0 1px 0 rgba(255,255,255,.04);
+    box-shadow: 0 24px 64px -16px rgba(28,28,28,.28), inset 0 1px 0 rgba(255,255,255,.04);
   }
   /* Líneas de escaneo muy sutiles */
   .term::after {
@@ -201,11 +204,11 @@ const s = t(lang);
   .caret { display: inline-block; width: 8px; height: 1.05em; margin-left: 4px; vertical-align: -2px; background: var(--ink); animation: blink 1.1s steps(1) infinite; }
   .big {
     display: flex; align-items: center; gap: 16px; margin-top: 10px;
-    font-family: var(--font-display); font-weight: 800; letter-spacing: -0.04em; line-height: 1;
+    font-family: var(--font-display); font-weight: 400; letter-spacing: -0.04em; line-height: 1;
     font-size: clamp(30px, 3.4vw, 48px); color: var(--ink);
   }
   .big-glyph { font-family: var(--font-mono); font-weight: 500; color: var(--accent); font-size: .8em; letter-spacing: 0; }
-  .note { font-family: var(--font-body); font-size: 16px; color: #c7c7d2; max-width: 52ch; margin-bottom: 8px; }
+  .note { font-family: var(--font-body); font-size: 16px; color: var(--ink-2); max-width: 52ch; margin-bottom: 8px; }
   .key { color: var(--mute); }
   .val { color: var(--ink); }
   .ln-list { display: flex; flex-direction: column; gap: 4px; padding-left: 2px; }
@@ -224,11 +227,12 @@ const s = t(lang);
 
   /* ---------- Proceso ---------- */
   .process { padding-top: 0; }
-  .process h2 { font-size: var(--text-h2); font-weight: 800; margin-bottom: clamp(32px, 4vw, 56px); }
+  .process-rule { padding-top: 22px; margin-bottom: 18px; }
+  .process h2 { font-size: var(--text-h2); font-weight: 300; margin-bottom: clamp(32px, 4vw, 56px); }
   .steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px; }
   .step { display: flex; flex-direction: column; gap: 10px; padding-top: 22px; border-top: 1px solid var(--line); }
-  .step .num { font-size: 40px; color: var(--ink); opacity: .9; padding: 0; }
-  .step h3 { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
+  .step .num { font-size: 13px; color: var(--accent); padding: 0; }
+  .step h3 { font-size: 22px; font-weight: 500; letter-spacing: -0.02em; }
   .step p { color: var(--mute); font-size: 15px; }
 
   @media (max-width: 1023px) {

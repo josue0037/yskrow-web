@@ -69,6 +69,7 @@ export const projects: Project[] = [
       en: "I helped build the sales, inventory, suppliers, customers and barcode ticket modules for a retail company. Delivered and in daily use.",
     },
     stack: "Java · Swing · MySQL · iText",
+    shot: "/img/proyectos/ventas.webp",
   },
   {
     id: "possys",
@@ -83,6 +84,7 @@ export const projects: Project[] = [
       en: "Computer vision and AI to analyze training sessions.",
     },
     stack: { es: "Visión por computadora · IA", en: "Computer vision · AI" },
+    shot: "/img/proyectos/possys.webp",
   },
   {
     id: "systecad",
@@ -97,6 +99,7 @@ export const projects: Project[] = [
       en: "Network infrastructure management: a six-layer equipment catalog, topology and map, plus an offline-first app for field technicians.",
     },
     stack: "React Native · NestJS · PostgreSQL + PostGIS · MapLibre",
+    shot: "/img/proyectos/systecad.webp",
   },
   {
     id: "yskshop",
@@ -111,6 +114,7 @@ export const projects: Project[] = [
       en: "Local stores selling online: catalog, orders and a dashboard for each store.",
     },
     stack: "TypeScript · PostgreSQL · Prisma · Docker",
+    shot: "/img/proyectos/yskshop.webp",
   },
   {
     id: "servidor",
@@ -166,6 +170,20 @@ export const services: Service[] = [
       en: ["Design and development", "Animation and interaction", "Hosting and domain setup"],
     },
     audience: { es: "marcas personales, pymes y lanzamientos", en: "personal brands, small businesses and launches" },
+  },
+  {
+    cmd: "apps",
+    glyph: "[=]",
+    title: { es: "Apps con IA", en: "AI-assisted apps" },
+    description: {
+      es: "Apps para el teléfono, la computadora o ambos, desarrolladas con apoyo de IA para entregarte antes.",
+      en: "Apps for phones, computers or both, built with the help of AI so you get them sooner.",
+    },
+    includes: {
+      es: ["Apps móviles", "Apps de escritorio", "Multiplataforma: un solo código para varios sistemas"],
+      en: ["Mobile apps", "Desktop apps", "Cross-platform: one codebase for several systems"],
+    },
+    audience: { es: "negocios que necesitan una herramienta propia", en: "businesses that need a tool of their own" },
   },
   {
     cmd: "soporte",
@@ -259,8 +277,8 @@ export const softSkills: Record<Lang, string[]> = {
 
 /** Chips cortos del perfil en la página de inicio. */
 export const profileChips: Record<Lang, string[]> = {
-  es: ["Bases de datos", "Redes", "Seguridad", "Soporte técnico", "Desarrollo web", "Sistemas a la medida"],
-  en: ["Databases", "Networking", "Security", "Tech support", "Web development", "Custom systems"],
+  es: ["Bases de datos", "Redes", "Seguridad", "Soporte técnico", "Desarrollo web", "Apps multiplataforma", "Sistemas a la medida"],
+  en: ["Databases", "Networking", "Security", "Tech support", "Web development", "Cross-platform apps", "Custom systems"],
 };
 
 /** Devuelve el texto en el idioma pedido, sea texto libre o por idioma. */

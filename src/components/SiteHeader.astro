@@ -20,6 +20,7 @@ const navItems = [
   { href: anchor("servicios"), label: s.nav.services, spot: "servicios" },
   { href: anchor("proceso"), label: s.nav.process, spot: undefined },
   { href: localePath(lang, "/cv/"), label: s.nav.cv, spot: "cv" },
+  { href: localePath(lang, "/blog/"), label: s.nav.blog, spot: undefined },
 ];
 ---
 
@@ -84,12 +85,13 @@ const navItems = [
   .logo { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; }
   .logo img { width: 40px; height: 40px; transition: transform .5s var(--ease-out-expo); }
   .logo:hover img { transform: scale(1.06) rotate(-4deg); }
-  .logo-word { font-family: var(--font-display); font-weight: 800; font-size: 18px; letter-spacing: -0.02em; }
+  .logo-word { font-family: var(--font-display); font-weight: 600; font-size: 18px; letter-spacing: -0.02em; }
 
   .site-nav { display: flex; align-items: center; gap: clamp(20px, 3vw, 44px); }
   .links { display: flex; gap: clamp(18px, 2.4vw, 34px); }
   .links a {
-    position: relative; text-decoration: none; font-family: var(--font-display); font-weight: 600; font-size: 14px; color: var(--ink);
+    position: relative; text-decoration: none; font-family: var(--font-mono); font-weight: 500; font-size: 12px;
+    letter-spacing: .06em; text-transform: uppercase; color: var(--ink);
   }
   .links a::after {
     content: ""; position: absolute; left: 0; right: 0; bottom: -4px; height: 1px; background: currentColor;
@@ -99,9 +101,9 @@ const navItems = [
   .actions { display: flex; align-items: center; gap: 14px; }
   .contact { height: 40px; padding: 0 18px; }
 
-  .lang { display: inline-flex; padding: 3px; border-radius: 999px; border: 1px solid var(--line); background: rgba(16,16,23,.6); }
+  .lang { display: inline-flex; padding: 3px; border-radius: var(--radius-s); border: 1px solid var(--line); background: rgba(16,16,23,.6); }
   .lang a {
-    min-width: 34px; height: 28px; display: grid; place-items: center; border-radius: 999px;
+    min-width: 34px; height: 28px; display: grid; place-items: center; border-radius: 2px;
     font-family: var(--font-mono); font-size: 12px; text-decoration: none; color: var(--mute);
     transition: color .2s, background-color .2s;
   }
@@ -109,7 +111,7 @@ const navItems = [
   .lang a[aria-current="true"] { background: var(--ink); color: var(--bg); }
 
   .menu-toggle {
-    display: none; width: 44px; height: 44px; border-radius: 12px; cursor: pointer; color: var(--ink);
+    display: none; width: 44px; height: 44px; border-radius: var(--radius-s); cursor: pointer; color: var(--ink);
     background: rgba(14,15,24,.6); border: 1px solid rgba(255,255,255,.18);
     backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
     align-items: center; justify-content: center; flex-direction: column; gap: 5px;

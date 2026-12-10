@@ -1,0 +1,63 @@
+---
+// Inicio: los últimos posts del blog como tarjetas con su imagen en caracteres.
+import GlyphImage from "./GlyphImage.astro";
+import Rich from "./Rich.astro";
+import { t, localePath, type Lang } from "../i18n/ui";
+import { getPosts, excerpt, formatDate, projectLabels } from "../data/blog";
+import { plainText } from "../i18n/rich";
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const s = t(lang);
+const posts = (await getPosts()).slice(0, 3);
+---
+
+{posts.length > 0 && (
+  <section id="blog" class="section wrap" aria-labelledby="teaser-title">
+    <div class="section-head ruled reveal">
+      <p class="chapter"><b>05</b> {s.nav.blog}</p>
+      <h2 id="teaser-title"><Rich text={s.blog.homeTitle} /></h2>
+      <a class="btn btn-dark" href={localePath(lang, "/blog/")}>{s.blog.seeAll} <span class="arrow" aria-hidden="true">→</span></a>
+    </div>
+
+    <ul class="cards">
+      {posts.map((post) => {
+        const href = localePath(lang, `/blog/${post.id}/`);
+        const cover = post.data.media[0];
+        return (
+          <li class="card reveal">
+            {cover ? (
+              <GlyphImage src={cover.src} alt={cover.alt} ratio="4 / 3" />
+            ) : (
+              <div class="quote" aria-hidden="true"><span>{"{ }"}</span></div>
+            )}
+            <p class="meta">
+              <span>{projectLabels[post.data.project][lang]}</span>
+              <time datetime={post.data.date.toISOString()}>{formatDate(post.data.date, lang)}</time>
+            </p>
+            <h3><a href={href}>{post.data.title ? plainText(post.data.title) : excerpt(post, 120)}</a></h3>
+          </li>
+        );
+      })}
+    </ul>
+  </section>
+)}
+
+<style>
+  .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+  .card { position: relative; display: flex; flex-direction: column; gap: 12px; }
+  .quote {
+    aspect-ratio: 4 / 3; display: grid; place-items: center; background: var(--surface); border: 1px solid var(--line);
+    border-radius: var(--radius-l); font-family: var(--font-mono); font-size: 40px; color: var(--accent);
+  }
+  .meta { display: flex; justify-content: space-between; gap: 12px; font-family: var(--font-mono); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--mute); }
+  h3 { font-size: 18px; font-weight: 400; letter-spacing: -0.01em; line-height: 1.35; }
+  /* Toda la tarjeta es clicable a través del enlace del título */
+  h3 a { text-decoration: none; }
+  h3 a::after { content: ""; position: absolute; inset: 0; }
+  .card:hover h3 a { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+  @media (max-width: 900px) { .cards { grid-template-columns: 1fr; gap: 32px; } }
+</style>

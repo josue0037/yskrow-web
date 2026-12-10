@@ -5,6 +5,7 @@ import WorkBento from "../components/WorkBento.astro";
 import Services from "../components/Services.astro";
 import Profile from "../components/Profile.astro";
 import Contact from "../components/Contact.astro";
+import BlogTeaser from "../components/BlogTeaser.astro";
 import { t, type Lang } from "../i18n/ui";
 
 interface Props {
@@ -17,8 +18,12 @@ const s = t(lang);
 
 <Base lang={lang} title={s.meta.homeTitle} description={s.meta.homeDescription} path="/" overlayHeader>
   <Hero lang={lang} />
-  <WorkBento lang={lang} />
-  <Services lang={lang} />
-  <Profile lang={lang} />
+  <!-- Abre y cierra en oscuro; el centro va en claro, con una banda gris para servicios -->
+  <div class="theme-light">
+    <WorkBento lang={lang} />
+    <div class="band"><Services lang={lang} /></div>
+    <Profile lang={lang} />
+    <BlogTeaser lang={lang} />
+  </div>
   <Contact lang={lang} />
 </Base>

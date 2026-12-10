@@ -1,0 +1,61 @@
+---
+/**
+ * Imagen presentada con caracteres (ver src/scripts/glyphimage.js).
+ * reveal:
+ *   "settle" — los caracteres son el skeleton mientras la foto descarga; luego queda la foto (por defecto).
+ *   "static" — se queda en caracteres.
+ */
+interface Props {
+  src: string;
+  alt: string;
+  /** Proporción ancho / alto del recuadro, p. ej. "4 / 3". */
+  ratio?: string;
+  reveal?: "settle" | "static";
+  /** Esquina inferior derecha cortada, como los botones. */
+  cut?: boolean;
+  eager?: boolean;
+  class?: string;
+}
+
+const { src, alt, ratio = "4 / 3", reveal = "settle", cut = true, eager = false, class: className } = Astro.props;
+---
+
+<figure class:list={["glyph", { cut }, className]} data-glyph={reveal} style={`--ratio:${ratio}`}>
+  <img src={src} alt={alt} loading={eager ? "eager" : "lazy"} decoding="async" />
+  <canvas aria-hidden="true"></canvas>
+</figure>
+
+<script>
+  import { initGlyphImages } from "../scripts/glyphimage.js";
+  initGlyphImages();
+</script>
+
+<style>
+  .glyph {
+    --glyph-ink: #ececf1;
+    position: relative; margin: 0; overflow: hidden; aspect-ratio: var(--ratio);
+    background: #0d0d12; border-radius: var(--radius-l);
+  }
+  .glyph.cut {
+    border-radius: var(--radius-l) var(--radius-l) 0 var(--radius-l);
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 28px), calc(100% - 28px) 100%, 0 100%);
+  }
+  /* Imagen clara (capturas de apps): tinta oscura sobre papel */
+  .glyph.is-light { background: #f1f1f1; box-shadow: inset 0 0 0 1px rgba(0,0,0,.06); }
+  .glyph img, .glyph canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .glyph img { object-fit: cover; object-position: center 30%; }
+  .glyph canvas { opacity: 0; pointer-events: none; }
+
+  /* Mientras descarga: skeleton de caracteres */
+  .glyph.is-loading img { opacity: 0; }
+  .glyph.is-loading canvas { opacity: 1; }
+  /* Al terminar: la foto entra con un fundido corto */
+  .glyph.is-loaded img { animation: glyph-in .45s var(--ease-out-expo) both; }
+  @keyframes glyph-in { from { opacity: 0; } to { opacity: 1; } }
+
+  /* data-glyph="static": la foto queda en caracteres */
+  .glyph.is-drawn img { opacity: 0; }
+  .glyph.is-drawn canvas { opacity: 1; }
+
+  @media (prefers-reduced-motion: reduce) { .glyph.is-loaded img { animation: none; } }
+</style>

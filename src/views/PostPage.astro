@@ -1,0 +1,69 @@
+---
+// Página de un post: texto completo, carrusel con las imágenes y más posts abajo.
+import Base from "../layouts/Base.astro";
+import PostCard from "../components/PostCard.astro";
+import Carousel from "../components/Carousel.astro";
+import { t, localePath, type Lang } from "../i18n/ui";
+import { getPosts, excerpt, type Post } from "../data/blog";
+import { plainText } from "../i18n/rich";
+
+interface Props {
+  lang: Lang;
+  post: Post;
+}
+
+const { lang, post } = Astro.props;
+const s = t(lang);
+const all = await getPosts();
+// Primero los del mismo proyecto, luego los demás
+const related = all
+  .filter((p) => p.id !== post.id)
+  .toSorted((a, b) => Number(b.data.project === post.data.project) - Number(a.data.project === post.data.project))
+  .slice(0, 2);
+const title = `${post.data.title ? plainText(post.data.title) : excerpt(post, 60)} · yskrow`;
+---
+
+<Base
+  lang={lang}
+  title={title}
+  description={excerpt(post)}
+  path={`/blog/${post.id}/`}
+  image={post.data.media[0]?.src}
+  type="article"
+>
+  <div class="theme-light">
+    <div class="page wrap">
+      <a class="back" href={localePath(lang, "/blog/")}><span aria-hidden="true">←</span> {s.blog.back}</a>
+
+      <PostCard post={post} lang={lang} mode="full" headingLevel="h2">
+        {post.data.video && (
+          <video class="video" controls playsinline preload="none" poster={post.data.video.poster} aria-label={post.data.video.label}>
+            <source src={post.data.video.src} type="video/mp4" />
+          </video>
+        )}
+        {post.data.media.length > 0 && <Carousel media={post.data.media} lang={lang} />}
+      </PostCard>
+
+      {related.length > 0 && (
+        <section class="related" aria-labelledby="related-title">
+          <div class="ruled rel-rule"><p class="chapter" id="related-title">{s.blog.related}</p></div>
+          {related.map((p) => <PostCard post={p} lang={lang} headingLevel="h3" />)}
+        </section>
+      )}
+    </div>
+  </div>
+</Base>
+
+<style>
+  .video { display: block; width: 100%; aspect-ratio: 16 / 9; margin: 4px 0 16px; background: #000; border-radius: var(--radius-l); }
+  .page { max-width: calc(720px + var(--pad-x) * 2); padding-block: clamp(32px, 5vw, 72px) var(--section-y); }
+  .back {
+    display: inline-flex; gap: 8px; margin-bottom: 16px;
+    font-family: var(--font-mono); font-size: 12px; letter-spacing: .06em; text-transform: uppercase;
+    color: var(--mute); text-decoration: none;
+  }
+  .back:hover { color: var(--ink); }
+  .page > :global(.post) { border-bottom: 0; }
+  .related { margin-top: clamp(40px, 6vw, 72px); }
+  .rel-rule { padding-top: 22px; }
+</style>
