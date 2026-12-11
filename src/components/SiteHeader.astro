@@ -17,10 +17,10 @@ const anchor = (id: string) => (onHome ? `#${id}` : `${home}#${id}`);
 // `spot`: en el inicio, al darle clic la nube arma su figura antes de ir a la sección.
 const navItems = [
   { href: anchor("proyectos"), label: s.nav.projects, spot: "proyectos" },
+  { href: localePath(lang, "/blog/"), label: s.nav.blog, spot: undefined },
   { href: anchor("servicios"), label: s.nav.services, spot: "servicios" },
   { href: anchor("proceso"), label: s.nav.process, spot: undefined },
   { href: localePath(lang, "/cv/"), label: s.nav.cv, spot: "cv" },
-  { href: localePath(lang, "/blog/"), label: s.nav.blog, spot: undefined },
 ];
 ---
 
