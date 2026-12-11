@@ -123,6 +123,7 @@ export const ui = {
       sending: "Enviando…",
       sent: "Listo. Recibí tu mensaje y te responderé pronto.",
       error: "No se pudo enviar. Inténtalo de nuevo o escríbeme directamente.",
+      direct: "Escríbeme directo a",
       subject: "Contacto desde yskrow.com",
     },
     cv: {
@@ -262,6 +263,7 @@ export const ui = {
       sending: "Sending…",
       sent: "Message sent. I’ll get back to you soon.",
       error: "Could not send your message. Try again or email me directly.",
+      direct: "Email me directly at",
       subject: "Contact from yskrow.com",
     },
     cv: {

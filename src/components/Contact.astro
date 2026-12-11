@@ -20,6 +20,7 @@ const mailto = `mailto:${contactEmail}?subject=${encodeURIComponent(s.contact.su
       <p>{s.contact.lead}</p>
     </div>
     <form class="contact-form" data-contact-form action="/api/contact" method="post">
+      <p class="direct">{s.contact.direct} <a class="email" href={mailto}>{contactEmail}</a></p>
       <label>
         <span>{s.contact.name}</span>
         <input name="name" autocomplete="name" maxlength="100" required />
@@ -42,7 +43,6 @@ const mailto = `mailto:${contactEmail}?subject=${encodeURIComponent(s.contact.su
         <button class="btn btn-primary" type="submit" data-contact-submit>
           <span data-submit-label>{s.contact.send}</span><span class="arrow" aria-hidden="true">→</span>
         </button>
-        <a class="email" href={mailto}>{contactEmail}</a>
       </div>
       <p class="form-status" data-contact-status role="status" aria-live="polite" data-sent={s.contact.sent} data-error={s.contact.error} data-sending={s.contact.sending}></p>
     </form>
@@ -108,7 +108,8 @@ const mailto = `mailto:${contactEmail}?subject=${encodeURIComponent(s.contact.su
   }
   textarea { resize: vertical; min-height: 140px; }
   input:focus, textarea:focus { border-color: var(--accent); outline: 2px solid color-mix(in srgb, var(--accent) 25%, transparent); }
-  .message-field, .form-actions, .form-status { grid-column: 1 / -1; }
+  .direct, .message-field, .form-actions, .form-status { grid-column: 1 / -1; }
+  .direct { margin: 0; color: var(--mute); font-size: 15px; }
   .website-field { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .form-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; }
   .form-actions button { border: 0; cursor: pointer; font: inherit; }
@@ -116,5 +117,5 @@ const mailto = `mailto:${contactEmail}?subject=${encodeURIComponent(s.contact.su
   .form-status { min-height: 1.5em; margin: -8px 0 0; color: var(--mute); font-size: 14px; }
   .email { font-family: var(--font-mono); font-size: 14px; color: var(--ink); text-underline-offset: 5px; }
   .email:hover { color: var(--accent); }
-  @media (max-width: 520px) { .contact-form { grid-template-columns: 1fr; } .message-field, .form-actions, .form-status { grid-column: auto; } }
+  @media (max-width: 520px) { .contact-form { grid-template-columns: 1fr; } .direct, .message-field, .form-actions, .form-status { grid-column: auto; } }
 </style>
