@@ -17,13 +17,13 @@ const intro = s.hero.scenes.intro;
   <div class="shade" aria-hidden="true"></div>
 
   <div class="copy">
-    <p class="kicker" aria-hidden="true"><span class="path">~/yskrow</span><span class="seg" data-hero-seg>{intro.seg}</span><span class="caret"></span></p>
+    <p class="kicker" aria-hidden="true" data-intro style="--i:0"><span class="path">~/yskrow</span><span class="seg" data-hero-seg>{intro.seg}</span><span class="caret"></span></p>
     <div class="msg" data-hero-msg>
-      <h1 id="hero-title" data-hero-title><Rich text={intro.title} /></h1>
-      <p class="lead" data-hero-lead>{intro.lead}</p>
+      <h1 id="hero-title" data-hero-title data-intro style="--i:1"><Rich text={intro.title} /></h1>
+      <p class="lead" data-hero-lead data-intro style="--i:2">{intro.lead}</p>
     </div>
     <!-- Un botón por figura de la nube: el de la figura armada se pone en blanco (Cotizar es el de inicio, sin figura) -->
-    <div class="cta">
+    <div class="cta" data-intro style="--i:3">
       <a class="btn pill" href="#contacto" data-spot="inicio">{s.hero.primary}</a>
       <a class="btn pill" href={localePath(lang, "/cv/")} data-spot="cv">{s.hero.secondary}</a>
       <a class="btn pill" href="#servicios" data-spot="servicios">{s.nav.services}</a>
@@ -44,6 +44,11 @@ const intro = s.hero.scenes.intro;
   </div>
 </section>
 
+<!-- El texto entra mientras nace la galaxia. Va aparte (inline) para no esperar a que descargue la nube. -->
+<script is:inline>
+  document.querySelector(".hero")?.classList.add("is-live");
+</script>
+
 <script>
   import { mountBitCloud } from "../scripts/bitcloud.js";
 
@@ -63,7 +68,7 @@ const intro = s.hero.scenes.intro;
   type Scene = { seg: string; title: string; lead: string };
   const SPOT_BY_SHAPE: Record<string, string> = { folder: "cv", container: "proyectos", server: "servicios", pc: "contacto" };
   const SHAPE_BY_SPOT: Record<string, string> = Object.fromEntries(Object.entries(SPOT_BY_SHAPE).map(([k, v]) => [v, k]));
-  const NAV_DELAY_MS = 1400;   // tiempo para ver la figura armada antes de ir a la sección
+  const NAV_DELAY_MS = 900;    // tiempo para ver la figura armada antes de ir a la sección (el botón muestra el avance)
   const SWAP_MS = 260;          // duración del cambio de mensaje
 
   const hero = document.querySelector<HTMLElement>(".hero");
@@ -133,8 +138,21 @@ const intro = s.hero.scenes.intro;
       !document.getElementById("canvas-container")?.classList.contains("failed");
     const heroInView = () => hero.getBoundingClientRect().bottom > window.innerHeight * 0.45;
 
+    // Barra que se llena en el botón mientras la nube arma la figura: la espera se lee como intencional
+    let pending: HTMLAnchorElement | null = null;
+    const setPending = (link: HTMLAnchorElement | null) => {
+      pending?.classList.remove("is-going");
+      pending = link;
+      if (link) {
+        link.style.setProperty("--go-ms", `${NAV_DELAY_MS}ms`);
+        void link.offsetWidth;   // reinicia la animación si se vuelve a pulsar
+        link.classList.add("is-going");
+      }
+    };
+
     const go = (link: HTMLAnchorElement) => {
       navTimer = 0;
+      setPending(null);
       const url = new URL(link.href);
       if (url.pathname === location.pathname && url.hash) {
         document.querySelector(url.hash)?.scrollIntoView({ behavior: "smooth" });
@@ -153,6 +171,7 @@ const intro = s.hero.scenes.intro;
       window.dispatchEvent(new CustomEvent("bitcloud:request", { detail: { shape } }));
       showScene(shape);
       setSpot(link.dataset.spot ?? null);
+      setPending(link);
       window.clearTimeout(navTimer);
       navTimer = window.setTimeout(() => go(link), NAV_DELAY_MS);
     });
@@ -195,6 +214,14 @@ const intro = s.hero.scenes.intro;
     .msg h1 { min-height: 3lh; }
     .msg .lead { min-height: 3lh; }
   }
+  /* Entrada del texto, escalonada, mientras la galaxia se enrolla en la nube */
+  :global(.js) .hero:not(.is-live) [data-intro] { opacity: 0; }
+  .hero.is-live [data-intro] { animation: hero-in 1s var(--ease-out-expo) backwards; animation-delay: calc(300ms + var(--i) * 110ms); }
+  @keyframes hero-in { from { opacity: 0; transform: translateY(18px); filter: blur(6px); } }
+  @media (prefers-reduced-motion: reduce) {
+    :global(.js) .hero:not(.is-live) [data-intro] { opacity: 1; }
+    .hero.is-live [data-intro] { animation: none; }
+  }
   .kicker { display: flex; align-items: center; font-family: var(--font-mono); font-size: 13px; color: var(--mute); margin-bottom: -6px; }
   .kicker .path { color: var(--accent); }
   .kicker .seg { color: var(--ink); transition: opacity .26s ease; }
@@ -208,12 +235,21 @@ const intro = s.hero.scenes.intro;
   .cta { display: flex; flex-wrap: wrap; gap: 10px; pointer-events: auto; margin-top: 6px; }
   /* Botones del hero: oscuros con esquina cortada; el de la figura armada, en blanco */
   .pill {
+    position: relative;
     background: rgba(28, 28, 36, .82); color: var(--ink);
     backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
   }
   .pill:hover { background: rgba(48, 48, 58, .9); transform: translateY(-2px); }
   .pill.is-spot { background: var(--ink); color: var(--bg); }
   .pill.is-spot:hover { background: #fff; }
+  .pill:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  /* Avance hacia la sección: una línea de acento que cruza la base del botón */
+  .pill::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px;
+    background: var(--accent); transform: scaleX(0); transform-origin: left; pointer-events: none;
+  }
+  .pill.is-going::after { animation: hero-go var(--go-ms, 900ms) linear forwards; }
+  @keyframes hero-go { to { transform: scaleX(1); } }
   @media (max-width: 560px) { .pill { height: 40px; padding: 0 14px; font-size: 11px; } }
 
   @media (min-width: 1024px) {

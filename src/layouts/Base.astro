@@ -3,9 +3,11 @@ import "@fontsource-variable/host-grotesk";
 import "@fontsource-variable/aleo";
 import "@fontsource-variable/azeret-mono";
 import "../styles/global.css";
+// La fuente principal se precarga para que el título del hero no cambie de tipografía al cargar
+import mainFont from "@fontsource-variable/host-grotesk/files/host-grotesk-latin-wght-normal.woff2?url";
 import SiteHeader from "../components/SiteHeader.astro";
 import SiteFooter from "../components/SiteFooter.astro";
-import { localePath, type Lang } from "../i18n/ui";
+import { t, localePath, type Lang } from "../i18n/ui";
 import { links } from "../data/site";
 
 interface Props {
@@ -52,6 +54,7 @@ const person = {
     {alternates.map((a) => <link rel="alternate" hreflang={a.lang} href={a.href} />)}
     <link rel="alternate" hreflang="x-default" href={alternates[0].href} />
     <link rel="icon" type="image/svg+xml" href="/logo.svg" />
+    <link rel="preload" href={mainFont} as="font" type="font/woff2" crossorigin />
     <meta name="theme-color" content="#07070b" />
 
     <meta property="og:type" content={type} />
@@ -73,9 +76,17 @@ const person = {
     </main>
     <SiteFooter lang={lang} />
 
+    <div class="scroll-progress no-print" aria-hidden="true"></div>
+    <a class="btn to-top no-print" href="#contenido" aria-label={t(lang).a11y.backToTop} data-to-top tabindex="-1">↑</a>
+
     <script>
+      // Hijos escalonados: cada uno recibe su posición (--i) para el retraso de entrada.
+      for (const group of document.querySelectorAll<HTMLElement>(".reveal-stagger")) {
+        [...group.children].forEach((child, i) => (child as HTMLElement).style.setProperty("--i", String(i)));
+      }
+
       // Aparición suave de secciones al entrar en pantalla.
-      const items = document.querySelectorAll<HTMLElement>(".reveal");
+      const items = document.querySelectorAll<HTMLElement>(".reveal, .reveal-stagger");
       if ("IntersectionObserver" in window) {
         const io = new IntersectionObserver(
           (entries) => {
@@ -91,6 +102,53 @@ const person = {
         items.forEach((el) => io.observe(el));
       } else {
         items.forEach((el) => el.classList.add("in"));
+      }
+
+      // Brillo que sigue al cursor en las tarjetas .spotlight (un solo listener para toda la página)
+      if (window.matchMedia("(hover: hover)").matches) {
+        let frame = 0;
+        document.addEventListener("pointermove", (e) => {
+          const card = (e.target as Element | null)?.closest?.<HTMLElement>(".spotlight");
+          if (!card || frame) return;
+          frame = requestAnimationFrame(() => {
+            frame = 0;
+            const r = card.getBoundingClientRect();
+            card.style.setProperty("--mx", `${e.clientX - r.left}px`);
+            card.style.setProperty("--my", `${e.clientY - r.top}px`);
+          });
+        }, { passive: true });
+      }
+
+      // Volver arriba: aparece después de 1.5 pantallas de scroll
+      const toTop = document.querySelector<HTMLAnchorElement>("[data-to-top]");
+      if (toTop) {
+        const SHOW_AFTER_SCREENS = 1.5;
+        let ticking = false;
+        const paint = () => {
+          ticking = false;
+          const show = window.scrollY > window.innerHeight * SHOW_AFTER_SCREENS;
+          toTop.classList.toggle("show", show);
+          toTop.tabIndex = show ? 0 : -1;
+        };
+        window.addEventListener("scroll", () => {
+          if (!ticking) { ticking = true; requestAnimationFrame(paint); }
+        }, { passive: true });
+        toTop.addEventListener("click", (e) => {
+          e.preventDefault();
+          window.scrollTo({ top: 0 });   // el scroll suave lo da scroll-behavior (y se apaga con reduce-motion)
+          history.replaceState(null, "", location.pathname + location.search);
+          document.querySelector<HTMLElement>(".site-header a")?.focus({ preventScroll: true });
+        });
+        paint();
+      }
+
+      // Cambiar de idioma conserva la sección en la que estás (#proyectos, #contacto…)
+      for (const link of document.querySelectorAll<HTMLAnchorElement>(".lang a")) {
+        link.addEventListener("click", () => {
+          const active = document.querySelector<HTMLAnchorElement>('.links a[aria-current="location"]');
+          const hash = active?.hash || location.hash;
+          if (hash) link.hash = hash;
+        });
       }
     </script>
   </body>

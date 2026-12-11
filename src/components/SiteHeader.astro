@@ -15,13 +15,15 @@ const onHome = path === "/";
 const anchor = (id: string) => (onHome ? `#${id}` : `${home}#${id}`);
 
 // `spot`: en el inicio, al darle clic la nube arma su figura antes de ir a la sección.
+// `page`: la sección del sitio a la que pertenece el enlace, para marcarlo como página actual.
 const navItems = [
-  { href: anchor("proyectos"), label: s.nav.projects, spot: "proyectos" },
-  { href: localePath(lang, "/blog/"), label: s.nav.blog, spot: undefined },
-  { href: anchor("servicios"), label: s.nav.services, spot: "servicios" },
-  { href: anchor("proceso"), label: s.nav.process, spot: undefined },
-  { href: localePath(lang, "/cv/"), label: s.nav.cv, spot: "cv" },
+  { href: anchor("proyectos"), label: s.nav.projects, spot: "proyectos", page: undefined },
+  { href: localePath(lang, "/blog/"), label: s.nav.blog, spot: undefined, page: "/blog/" },
+  { href: anchor("servicios"), label: s.nav.services, spot: "servicios", page: undefined },
+  { href: anchor("proceso"), label: s.nav.process, spot: undefined, page: undefined },
+  { href: localePath(lang, "/cv/"), label: s.nav.cv, spot: "cv", page: "/cv/" },
 ];
+const isCurrentPage = (page?: string) => Boolean(page && path.startsWith(page));
 ---
 
 <header class:list={["site-header", "no-print", overlay ? "is-overlay" : "is-solid"]}>
@@ -38,7 +40,9 @@ const navItems = [
 
     <nav class="site-nav" id="site-nav" aria-label={s.a11y.mainNav}>
       <ul class="links">
-        {navItems.map((item) => <li><a href={item.href} data-spot={item.spot}>{item.label}</a></li>)}
+        {navItems.map((item) => (
+          <li><a href={item.href} data-spot={item.spot} aria-current={isCurrentPage(item.page) ? "page" : undefined}>{item.label}</a></li>
+        ))}
       </ul>
       <div class="actions">
         <div class="lang" role="group" aria-label={s.a11y.language}>
@@ -55,26 +59,109 @@ const navItems = [
   const header = document.querySelector<HTMLElement>(".site-header");
   const toggle = header?.querySelector<HTMLButtonElement>(".menu-toggle");
   const nav = header?.querySelector<HTMLElement>(".site-nav");
+
+  // ---- Menú móvil: bloquea el scroll de fondo, cierra con Esc o tocando fuera y devuelve el foco ----
   if (header && toggle && nav) {
-    const setOpen = (open: boolean) => {
+    const isOpen = () => nav.classList.contains("open");
+    const setOpen = (open: boolean, restoreFocus = false) => {
       nav.classList.toggle("open", open);
+      document.documentElement.classList.toggle("menu-open", open);
       toggle.setAttribute("aria-expanded", String(open));
       toggle.setAttribute("aria-label", (open ? toggle.dataset.close : toggle.dataset.open) ?? "");
+      if (!open && restoreFocus) toggle.focus();
     };
-    toggle.addEventListener("click", () => setOpen(!nav.classList.contains("open")));
+    toggle.addEventListener("click", () => setOpen(!isOpen()));
     nav.addEventListener("click", (e) => {
       if ((e.target as HTMLElement).closest("a")) setOpen(false);
     });
     window.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") setOpen(false);
+      if (e.key === "Escape" && isOpen()) setOpen(false, true);
     });
+    document.addEventListener("pointerdown", (e) => {
+      if (isOpen() && !header.contains(e.target as Node)) setOpen(false);
+    });
+    // Si la pantalla crece a escritorio con el menú abierto, se cierra para no dejar el scroll bloqueado
+    window.matchMedia("(min-width: 861px)").addEventListener("change", (e) => {
+      if (e.matches) setOpen(false);
+    });
+  }
+
+  // ---- Encabezado: se esconde al bajar, vuelve al subir y se pone sólido fuera del hero ----
+  if (header) {
+    const HIDE_AFTER_PX = 160;   // no se esconde mientras estás cerca del inicio
+    const SCROLL_DELTA_PX = 6;   // ignora movimientos mínimos (trackpads)
+    let lastY = window.scrollY;
+    let ticking = false;
+
+    const update = () => {
+      ticking = false;
+      const y = window.scrollY;
+      const delta = y - lastY;
+      if (Math.abs(delta) < SCROLL_DELTA_PX) return;
+      const menuOpen = header.querySelector(".site-nav.open") !== null;
+      const hide = delta > 0 && y > HIDE_AFTER_PX && !menuOpen && !header.contains(document.activeElement);
+      header.classList.toggle("is-hidden", hide);
+      lastY = y;
+    };
+    window.addEventListener("scroll", () => {
+      if (!ticking) { ticking = true; requestAnimationFrame(update); }
+    }, { passive: true });
+    // Al navegar con teclado dentro del encabezado, siempre se muestra
+    header.addEventListener("focusin", () => header.classList.remove("is-hidden"));
+
+    // Fondo sólido en cuanto el hero (si hay) deja de estar debajo del encabezado
+    const hero = document.querySelector(".hero");
+    if (header.classList.contains("is-overlay") && hero && "IntersectionObserver" in window) {
+      new IntersectionObserver(([entry]) => {
+        header.classList.toggle("is-scrolled", !entry.isIntersecting);
+      }, { rootMargin: "-80px 0px 0px 0px", threshold: 0 }).observe(hero);
+    } else {
+      header.classList.add("is-scrolled");
+    }
+  }
+
+  // ---- Sección activa: marca en el menú la sección que cruza el centro de la pantalla ----
+  if (header && "IntersectionObserver" in window) {
+    const links = [...header.querySelectorAll<HTMLAnchorElement>('.links a[href^="#"]')];
+    const sections = links
+      .map((a) => document.getElementById(decodeURIComponent(a.hash.slice(1))))
+      .filter((el): el is HTMLElement => el !== null);
+    const setActive = (id: string | null) => {
+      for (const a of links) {
+        if (a.hash === `#${id}`) a.setAttribute("aria-current", "location");
+        else a.removeAttribute("aria-current");
+      }
+    };
+    const visible = new Set<string>();
+    const spy = new IntersectionObserver((entries) => {
+      for (const e of entries) {
+        if (e.isIntersecting) visible.add(e.target.id);
+        else visible.delete(e.target.id);
+      }
+      // Si hay varias (no debería), gana la que va más abajo en la página
+      const current = sections.filter((s) => visible.has(s.id)).pop();
+      setActive(current?.id ?? null);
+    }, { rootMargin: "-45% 0px -50% 0px", threshold: 0 });
+    sections.forEach((s) => spy.observe(s));
   }
 </script>
 
 <style>
-  .site-header { z-index: 50; left: 0; right: 0; top: 0; }
-  .is-overlay { position: absolute; pointer-events: none; }
-  .is-solid { position: sticky; background: rgba(7, 7, 11, 0.82); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-bottom: 1px solid var(--line); }
+  .site-header {
+    z-index: 50; left: 0; right: 0; top: 0;
+    border-bottom: 1px solid transparent;
+    transition: transform .45s var(--ease-out-expo), background-color .3s, border-color .3s, backdrop-filter .3s;
+  }
+  /* Inicio: flota sobre el hero y se queda fijo al bajar */
+  .is-overlay { position: fixed; pointer-events: none; }
+  .is-solid { position: sticky; }
+  .is-scrolled, .is-solid {
+    background: rgba(7, 7, 11, 0.82); border-bottom-color: var(--line);
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  }
+  .site-header.is-scrolled .bar { padding-block: 12px; }
+  .is-hidden { transform: translateY(-100%); }
+  .bar { transition: padding .35s var(--ease-out-expo); }
   .bar {
     max-width: calc(var(--max-w) + var(--pad-x) * 2); margin-inline: auto;
     display: flex; align-items: center; justify-content: space-between; gap: 24px;
@@ -98,6 +185,8 @@ const navItems = [
     transform: scaleX(0); transform-origin: right; transition: transform .4s var(--ease-out-expo);
   }
   .links a:hover::after, .links a:focus-visible::after { transform: scaleX(1); transform-origin: left; }
+  /* Sección o página actual: subrayado fijo en el color de acento */
+  .links a[aria-current]::after { transform: scaleX(1); transform-origin: left; background: var(--accent); height: 2px; }
   .actions { display: flex; align-items: center; gap: 14px; }
   .contact { height: 40px; padding: 0 18px; }
 
@@ -138,6 +227,7 @@ const navItems = [
     .links { flex-direction: column; gap: 0; }
     .links a { display: block; padding: 14px 4px; font-size: 16px; border-bottom: 1px solid rgba(255,255,255,.06); }
     .links a::after { display: none; }
+    .links a[aria-current] { color: var(--accent); }
     .actions { justify-content: space-between; }
   }
 </style>

@@ -19,19 +19,27 @@ const mailto = `mailto:${contactEmail}?subject=${encodeURIComponent(s.contact.su
       <h2 id="contact-title"><Rich text={s.contact.title} /></h2>
       <p>{s.contact.lead}</p>
     </div>
-    <form class="contact-form" data-contact-form action="/api/contact" method="post">
-      <p class="direct">{s.contact.direct} <a class="email" href={mailto}>{contactEmail}</a></p>
+    <form class="contact-form" data-contact-form action="/api/contact" method="post"
+      data-required={s.contact.required} data-email-invalid={s.contact.emailInvalid}>
+      <p class="direct">
+        {s.contact.direct} <a class="email" href={mailto}>{contactEmail}</a>
+        <button class="copy-email" type="button" data-copy-email={contactEmail} data-done={s.contact.copied}
+          aria-label={s.contact.copyLabel} hidden>{s.contact.copyEmail}</button>
+      </p>
       <label>
         <span>{s.contact.name}</span>
-        <input name="name" autocomplete="name" maxlength="100" required />
+        <input name="name" autocomplete="name" maxlength="100" required aria-describedby="err-name" />
+        <small class="field-error" id="err-name" data-field-error></small>
       </label>
       <label>
         <span>{s.contact.email}</span>
-        <input name="email" type="email" autocomplete="email" maxlength="254" required />
+        <input name="email" type="email" autocomplete="email" maxlength="254" required aria-describedby="err-email" />
+        <small class="field-error" id="err-email" data-field-error></small>
       </label>
       <label class="message-field">
-        <span>{s.contact.message}</span>
-        <textarea name="message" rows="5" maxlength="4000" required></textarea>
+        <span class="label-row">{s.contact.message} <output class="count" data-count aria-live="off">0 / 4000 {s.contact.chars}</output></span>
+        <textarea name="message" rows="5" maxlength="4000" required aria-describedby="err-message"></textarea>
+        <small class="field-error" id="err-message" data-field-error></small>
       </label>
       <label class="website-field" aria-hidden="true">
         <span>Website</span>
@@ -69,6 +77,54 @@ const mailto = `mailto:${contactEmail}?subject=${encodeURIComponent(s.contact.su
     if (started) started.value = String(Date.now());
 
     const idleLabel = label.textContent ?? "";
+
+    // ---- Validación en línea: el error aparece al salir del campo, no solo al enviar ----
+    form.noValidate = true;   // con JS mostramos nuestros mensajes; sin JS queda la validación nativa
+    const fields = [...form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("input[required], textarea[required]")];
+    const messageFor = (field: HTMLInputElement | HTMLTextAreaElement) => {
+      if (field.validity.valueMissing || !field.value.trim()) return form.dataset.required ?? "";
+      if (field.validity.typeMismatch) return form.dataset.emailInvalid ?? "";
+      return field.validationMessage;
+    };
+    const validate = (field: HTMLInputElement | HTMLTextAreaElement) => {
+      const text = field.checkValidity() && field.value.trim() ? "" : messageFor(field);
+      const slot = field.parentElement?.querySelector<HTMLElement>("[data-field-error]");
+      if (slot) slot.textContent = text;
+      field.toggleAttribute("aria-invalid", Boolean(text));
+      return !text;
+    };
+    for (const field of fields) {
+      field.addEventListener("blur", () => { if (field.value) field.dataset.touched = ""; if ("touched" in field.dataset) validate(field); });
+      field.addEventListener("input", () => { if ("touched" in field.dataset) validate(field); });
+    }
+
+    // Contador de caracteres del mensaje
+    const textarea = form.querySelector<HTMLTextAreaElement>("textarea[name=message]");
+    const count = form.querySelector<HTMLOutputElement>("[data-count]");
+    if (textarea && count) {
+      const max = textarea.maxLength;
+      const suffix = count.textContent?.replace(/^[\d\s/]+/, "") ?? "";
+      const paint = () => {
+        count.textContent = `${textarea.value.length} / ${max} ${suffix}`;
+        count.classList.toggle("near", textarea.value.length > max * 0.9);
+      };
+      textarea.addEventListener("input", paint);
+      form.addEventListener("reset", () => requestAnimationFrame(paint));
+    }
+
+    // Error visible: texto en rojo y una sacudida corta del botón
+    const SHAKE_MS = 450;
+    const shake = () => {
+      form.classList.remove("shake");
+      void form.offsetWidth;   // reinicia la animación si ya estaba puesta
+      form.classList.add("shake");
+      window.setTimeout(() => form.classList.remove("shake"), SHAKE_MS);
+    };
+    const showError = (text: string) => {
+      status.textContent = text;
+      status.classList.toggle("is-error", Boolean(text));
+      if (text) shake();
+    };
     const sentCard = form.querySelector<HTMLElement>("[data-sent-card]");
     const SENT_VISIBLE_MS = 5000;
 
@@ -84,9 +140,18 @@ const mailto = `mailto:${contactEmail}?subject=${encodeURIComponent(s.contact.su
     };
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
+      // Antes de enviar: marca todos los campos y lleva el foco al primero con error
+      for (const field of fields) field.dataset.touched = "";
+      const invalid = fields.filter((field) => !validate(field));
+      if (invalid.length > 0) {
+        showError("");
+        invalid[0].focus();
+        shake();
+        return;
+      }
       button.disabled = true;
       label.textContent = status.dataset.sending ?? idleLabel;
-      status.textContent = "";
+      showError("");
 
       try {
         const body = new URLSearchParams();
@@ -101,16 +166,36 @@ const mailto = `mailto:${contactEmail}?subject=${encodeURIComponent(s.contact.su
         const result = (await response.json()) as { ok?: boolean };
         if (!response.ok || !result.ok) throw new Error("Contact request failed");
         form.reset();
+        for (const field of fields) delete field.dataset.touched;
         if (started) started.value = String(Date.now());
         showSent();
-      } catch {
-        status.textContent = status.dataset.error ?? "";
+      } catch (err) {
+        console.error("No se pudo enviar el formulario de contacto.", err);
+        showError(status.dataset.error ?? "");
       } finally {
         button.disabled = false;
         label.textContent = idleLabel;
       }
     });
   });
+
+  // Copiar el correo con un clic (solo si el navegador permite usar el portapapeles)
+  const COPIED_MS = 1800;
+  for (const btn of document.querySelectorAll<HTMLButtonElement>("[data-copy-email]")) {
+    if (!navigator.clipboard) continue;
+    btn.hidden = false;
+    const idle = btn.textContent ?? "";
+    btn.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(btn.dataset.copyEmail ?? "");
+        btn.textContent = `${btn.dataset.done ?? idle} ✓`;
+        btn.classList.add("done");
+        window.setTimeout(() => { btn.textContent = idle; btn.classList.remove("done"); }, COPIED_MS);
+      } catch (err) {
+        console.warn("No se pudo copiar el correo.", err);
+      }
+    });
+  }
 </script>
 
 <style>
@@ -128,7 +213,34 @@ const mailto = `mailto:${contactEmail}?subject=${encodeURIComponent(s.contact.su
     background: var(--surface-2); color: var(--ink); font: 16px/1.5 var(--font-body);
   }
   textarea { resize: vertical; min-height: 140px; }
+  input, textarea { transition: border-color .2s, outline-color .2s, background-color .2s; }
+  input:hover, textarea:hover { border-color: var(--mute); }
   input:focus, textarea:focus { border-color: var(--accent); outline: 2px solid color-mix(in srgb, var(--accent) 25%, transparent); }
+  [aria-invalid] { border-color: var(--danger); }
+  [aria-invalid]:focus { border-color: var(--danger); outline-color: color-mix(in srgb, var(--danger) 25%, transparent); }
+  .field-error { min-height: 0; color: var(--danger); font-family: var(--font-body); font-size: 13px; line-height: 1.35; }
+  .field-error:empty { display: none; }
+  .field-error:not(:empty) { animation: field-in .3s var(--ease-out-expo); }
+  @keyframes field-in { from { opacity: 0; transform: translateY(-4px); } }
+  .label-row { display: flex; justify-content: space-between; gap: 12px; }
+  .count { color: var(--mute); font-size: 11px; opacity: .8; }
+  .count.near { color: var(--danger); opacity: 1; }
+  .copy-email {
+    margin-left: 6px; padding: 3px 8px; vertical-align: 1px; cursor: pointer;
+    font-family: var(--font-mono); font-size: 11px; letter-spacing: .06em; text-transform: uppercase;
+    color: var(--mute); background: transparent; border: 1px solid var(--line-strong); border-radius: var(--radius-s);
+    transition: color .2s, border-color .2s, background-color .2s;
+  }
+  .copy-email:hover { color: var(--ink); border-color: var(--mute); }
+  .copy-email.done { color: var(--accent); border-color: var(--accent); }
+  .form-status.is-error { color: var(--danger); }
+  .contact-form.shake .form-actions { animation: shake .45s cubic-bezier(.36,.07,.19,.97); }
+  @keyframes shake {
+    15%, 85% { transform: translateX(-2px); }
+    30%, 70% { transform: translateX(4px); }
+    45%, 55% { transform: translateX(-6px); }
+    50% { transform: translateX(6px); }
+  }
   .direct, .message-field, .form-actions, .form-status { grid-column: 1 / -1; }
   .direct { margin: 0; color: var(--mute); font-size: 15px; }
   .website-field { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

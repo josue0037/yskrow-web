@@ -44,6 +44,25 @@ export async function mountBitCloud() {
         shapeTurnSpeed: 0.32,      // Velocidad de ese giro
         shapeDepthShade: 0.35,     // Cuánto se oscurecen las aristas de atrás
 
+        // Entrada: los caracteres nacen como una galaxia en espiral que gira y luego se enrollan en la nube
+        introAppear: 0.9,          // Segundos en que la galaxia se enciende, del núcleo hacia afuera
+        introHold: 0.7,            // Pausa con la galaxia completa girando
+        introStagger: 1.1,         // Retraso entre el núcleo y el borde al recogerse (el núcleo va primero)
+        introMerge: 2.3,           // Lo que tarda cada carácter en llegar a la nube
+        introRadius: 8.6,          // Radio de la galaxia (unidades de escena)
+        introArms: 2,              // Brazos principales
+        introWraps: 1.15,          // Vueltas de cada brazo del núcleo al borde
+        introArmWidth: 0.6,        // Ancho de los brazos (radianes): brazos gruesos, no hilos
+        introBulge: 0.14,          // Fracción de caracteres en el núcleo
+        introBulgeRadius: 0.2,     // Radio del núcleo (fracción del radio)
+        introDisk: 0.3,            // Fracción en el disco difuso entre brazos (da volumen)
+        introCoreGlow: 0.3,        // Brillo extra del núcleo
+        introThickness: 0.75,      // Grosor del disco (más grueso al centro)
+        introTilt: 0.85,           // Inclinación del disco hacia la cámara (radianes; 0 = de canto)
+        introRoll: -0.32,          // Giro del disco en pantalla
+        introSpin: 0.75,           // Velocidad de giro (rad/s). Los brazos van detrás del giro, como en una galaxia real
+        introSpark: 0.5,           // Brillo extra mientras viajan a la nube
+
         targetBits: 4200,
         minSpacing: 0.56,
         scaleOuter: 0.30,
@@ -918,7 +937,7 @@ export async function mountBitCloud() {
         updatePointer(e);
         const bit = pickBitUnderPointer();
         press = { x: e.clientX, y: e.clientY, time: performance.now(), bit, dragged: false };
-        if (bit) {
+        if (bit && !intro.active) {
           controls.enabled = false;
           if (!bit.fragment && !bit.selection && !bit.orbit) startGrab(bit, clock.getElapsedTime());
         }
@@ -1355,6 +1374,109 @@ export async function mountBitCloud() {
         members: [],
         leaving: []                  // caracteres de una figura anterior que se sueltan al cambiar de figura
       };
+      // ---- Entrada en galaxia ----
+      // Mientras dura, la física de cada carácter se pausa y su posición se interpola de la galaxia a la nube.
+      // Las figuras y los clics sobre caracteres esperan a que termine para no chocar con ella.
+      const intro = {
+        active: !reduceMotion,
+        end: CONFIG.introAppear + CONFIG.introHold + CONFIG.introStagger + CONFIG.introMerge,
+        axisA: new THREE.Vector3(), axisB: new THREE.Vector3(), axisN: new THREE.Vector3(),
+        basisReady: false,
+        params: null
+      };
+      if (intro.active) {
+        const gauss = () => (Math.random() + Math.random() + Math.random() - 1.5) / 1.5;
+        const u0 = 0.08;
+        // Espiral logarítmica: el ángulo baja con el radio, así los brazos quedan detrás del giro (positivo)
+        const twist = (CONFIG.introWraps * Math.PI * 2) / Math.log(1 / u0);
+        const armAngle = (u, arm) => arm - twist * Math.log(Math.max(u, u0) / u0);
+        intro.params = bits.map((bit) => {
+          const roll = Math.random();
+          let u, angle, glow = 0;
+          if (roll < CONFIG.introBulge) {
+            // Núcleo: esfera brillante y densa
+            u = Math.abs(gauss()) * CONFIG.introBulgeRadius;
+            angle = Math.random() * Math.PI * 2;
+            glow = 1 - u / CONFIG.introBulgeRadius * 0.6;
+          } else if (roll < CONFIG.introBulge + CONFIG.introDisk) {
+            // Disco difuso: más denso hacia adentro, rellena el espacio entre brazos
+            u = 0.12 + 0.88 * (1 - Math.pow(Math.random(), 0.6));
+            angle = Math.random() * Math.PI * 2;
+          } else {
+            // Brazos anchos: la dispersión crece hacia afuera, como en la foto
+            const arm = (bit.index % CONFIG.introArms) * (Math.PI * 2 / CONFIG.introArms);
+            u = 0.1 + 0.9 * Math.pow(Math.random(), 0.9);
+            angle = armAngle(u, arm) + gauss() * CONFIG.introArmWidth * (0.45 + 0.75 * u);
+            u *= 1 + gauss() * 0.08;
+          }
+          // Grosor: abultado al centro, delgado al borde
+          const h = gauss() * CONFIG.introThickness * (0.25 + 1.1 * Math.exp(-u * 3.2));
+          return {
+            r: u * CONFIG.introRadius,
+            u,
+            angle,
+            h,
+            glow: glow * CONFIG.introCoreGlow,
+            sweep: 0, prevRel: 0, started: false,
+            appearAt: Math.min(1, u) * CONFIG.introAppear * 0.75 + Math.random() * 0.25,
+            mergeAt: CONFIG.introAppear + CONFIG.introHold + Math.min(1, u) * CONFIG.introStagger + Math.random() * 0.18
+          };
+        });
+        formation.nextAt = intro.end + CONFIG.shapeFirstDelay;
+      }
+      const galaxyPos = new THREE.Vector3();
+      const tmpRoll = new THREE.Quaternion();
+
+      /** Plano del disco: inclinado hacia la cámara y un poco girado en pantalla (se calcula una vez). */
+      function buildGalaxyBasis() {
+        intro.axisA.copy(camRight);
+        intro.axisB.copy(camForward).multiplyScalar(Math.cos(CONFIG.introTilt)).addScaledVector(camUp, Math.sin(CONFIG.introTilt)).normalize();
+        intro.axisN.crossVectors(intro.axisA, intro.axisB).normalize();
+        tmpRoll.setFromAxisAngle(camForward, CONFIG.introRoll);
+        intro.axisA.applyQuaternion(tmpRoll);
+        intro.axisB.applyQuaternion(tmpRoll);
+        intro.axisN.applyQuaternion(tmpRoll);
+        intro.basisReady = true;
+      }
+
+      const cloudWorld = new THREE.Vector3();
+      const wrapPi = (x) => x - Math.PI * 2 * Math.round(x / (Math.PI * 2));
+
+      /**
+       * Posición del carácter durante la entrada (espacio local de la nube).
+       * k = 0: en la galaxia. k = 1: en su lugar de la nube (cloudLocal).
+       * El paso de una a otra va en coordenadas de la galaxia (radio, ángulo, altura) y el ángulo
+       * solo avanza en el sentido del giro: la galaxia se esponja girando, no explota.
+       */
+      function introLocal(p, t, k, cloudLocal) {
+        let theta = p.angle + t * CONFIG.introSpin;
+        let r = p.r, h = p.h;
+        if (k > 0) {
+          cloudWorld.copy(cloudLocal).applyMatrix4(cloudGroup.matrixWorld);
+          const a = cloudWorld.dot(intro.axisA), b = cloudWorld.dot(intro.axisB);
+          const rel = Math.atan2(b, a) - theta;
+          if (!p.started) {
+            // Ángulo que falta, siempre hacia adelante (0 a una vuelta) para que llegue girando
+            p.sweep = ((rel % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+            p.prevRel = rel;
+            p.started = true;
+          } else {
+            p.sweep += wrapPi(rel - p.prevRel);   // sigue al objetivo sin saltos
+            p.prevRel = rel;
+          }
+          theta += p.sweep * k;
+          r += (Math.hypot(a, b) - r) * k;
+          h += (cloudWorld.dot(intro.axisN) - h) * k;
+        }
+        galaxyPos.set(0, 0, 0)
+          .addScaledVector(intro.axisA, r * Math.cos(theta))
+          .addScaledVector(intro.axisB, r * Math.sin(theta))
+          .addScaledVector(intro.axisN, h);
+        return galaxyPos.applyMatrix4(invGroupMatrix);
+      }
+
+      const easeInOutCubic = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+
       const shapeCenter = new THREE.Vector3();
       const shapePoint = new THREE.Vector3();
       const shapeRel = new THREE.Vector3();
@@ -1368,7 +1490,7 @@ export async function mountBitCloud() {
       if (!reduceMotion) document.documentElement.dataset.shapes = 'on';
 
       function formationBlocked() {
-        return reduceMotion || document.hidden || !!grab || press ||
+        return reduceMotion || intro.active || document.hidden || !!grab || press ||
           selections.some(s => !s.releasing) || mood.energy > CONFIG.shapeEnergyMax;
       }
 
@@ -1456,7 +1578,7 @@ export async function mountBitCloud() {
       function updateFormation(t, delta) {
         const k = 1 - Math.exp(-delta * CONFIG.shapeEase);
         const kForm = formation.fast ? 1 - Math.exp(-delta * CONFIG.shapeEaseFast) : k;
-        if (formation.request) serveRequest(t);
+        if (formation.request && !intro.active) serveRequest(t);   // lo pedido durante la entrada espera a que termine
 
         if (formation.phase === 'idle') {
           if (t >= formation.nextAt) {
@@ -1518,7 +1640,26 @@ export async function mountBitCloud() {
         return shapePoint;
       }
 
+      // El bucle se detiene cuando el hero sale de pantalla o la pestaña se oculta (ahorra CPU y batería)
+      let heroVisible = true;
+      let running = false;
+      const shouldRun = () => heroVisible && !document.hidden;
+      function resume() {
+        if (running || !shouldRun()) return;
+        running = true;
+        clock.getDelta();   // descarta el tiempo en pausa para que nada dé un salto
+        requestAnimationFrame(animate);
+      }
+      if ('IntersectionObserver' in window) {
+        new IntersectionObserver(([entry]) => {
+          heroVisible = entry.isIntersecting;
+          resume();
+        }).observe(container);
+      }
+      document.addEventListener('visibilitychange', resume);
+
       function animate() {
+        if (!shouldRun()) { running = false; return; }
         requestAnimationFrame(animate);
         const delta = Math.min(clock.getDelta(), 0.05);
         const t = clock.getElapsedTime();
@@ -1551,6 +1692,13 @@ export async function mountBitCloud() {
         updateSelections(t);
         updateGrabVisuals(t);
         updateFormation(t, delta);
+        if (intro.active) {
+          if (!intro.basisReady) buildGalaxyBasis();
+          if (t >= intro.end + 0.2) {
+            intro.active = false;
+            window.dispatchEvent(new CustomEvent('bitcloud:intro', { detail: { done: true } }));
+          }
+        }
 
         const e = mood.energy;
         const morphAmp = CONFIG.morphAmp + CONFIG.morphAmpExcited * Math.min(1, e);
@@ -1565,8 +1713,19 @@ export async function mountBitCloud() {
           const bit = bits[i];
           worldBitPos.copy(bit.currentPos).applyMatrix4(cloudGroup.matrixWorld);
           let lava = 0, weight = 0, windExposure = 0;
+          // Entrada: 0 = en la galaxia, 1 = en la nube; appear enciende cada carácter
+          const ip = intro.active ? intro.params[i] : null;
+          const introW = ip ? THREE.MathUtils.clamp((t - ip.mergeAt) / CONFIG.introMerge, 0, 1) : 1;
+          const appear = ip ? smoothstep((t - ip.appearAt) / 0.45) : 1;
 
-          if (bit.selection) {
+          if (ip && introW < 1) {
+            lava = cloudTarget(bit, t, CONFIG.morphAmp, 1);
+            const k = easeInOutCubic(introW);
+            bit.currentPos.copy(introLocal(ip, t, k, target));
+            bit.velocity.set(0, 0, 0);
+            lava *= k;
+            worldBitPos.copy(bit.currentPos).applyMatrix4(cloudGroup.matrixWorld);
+          } else if (bit.selection) {
             applySelectedMotion(bit, delta);
           } else {
             let stiffness = CONFIG.returnStiffness;
@@ -1602,7 +1761,7 @@ export async function mountBitCloud() {
           }
           const waveGlow = applyWaves(bit, t);
 
-          if (!bit.selection) {
+          if (!bit.selection && !(ip && introW < 1)) {
             const maxSpeed = bit.fragment ? CONFIG.maxSpeedFragment : CONFIG.maxSpeed;
             const speed = bit.velocity.length();
             if (speed > maxSpeed) bit.velocity.multiplyScalar(maxSpeed / speed);
@@ -1641,7 +1800,15 @@ export async function mountBitCloud() {
           const flipWidth = updateFlip(bit, t);
           // Un destello leve mientras gira, sin llegar al blanco de interacción
           if (flipWidth < 1) luma = Math.max(luma, THREE.MathUtils.lerp(luma, CONFIG.lavaLuma, 1 - flipWidth));
-          writeInstance(bit, i, scaleBoost, luma, flipWidth);
+          if (ip) {
+            // Destello mientras viaja: deja una estela clara del brazo a la nube
+            const spark = Math.sin(Math.PI * introW) * CONFIG.introSpark;
+            const coreGlow = ip.glow * (1 - introW);
+            luma = THREE.MathUtils.lerp(luma, CONFIG.lavaLuma, Math.min(1, spark + coreGlow)) * appear;
+            writeInstance(bit, i, scaleBoost * (0.35 + 0.65 * appear), luma, flipWidth);
+          } else {
+            writeInstance(bit, i, scaleBoost, luma, flipWidth);
+          }
 
           projected.copy(worldBitPos).project(camera);
           bit.onScreen = projected.z < 1 && Math.abs(projected.x) <= 1.05 && Math.abs(projected.y) <= 1.05;
@@ -1669,5 +1836,5 @@ export async function mountBitCloud() {
         renderer.setSize(w, h);
       });
 
-      animate();
+      resume();
 }

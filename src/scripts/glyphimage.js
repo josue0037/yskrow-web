@@ -277,3 +277,32 @@ export function initGlyphImages(scope = document) {
   const start = () => roots.forEach(setup);
   document.fonts.load(`700 12px ${FONT_FAMILY}`).then(start, start);
 }
+
+/* ---------- Transición de carrusel ---------- */
+
+const REPLAY_MS = 650; // cuánto dura el skeleton al cambiar de diapositiva
+
+/**
+ * Vuelve a mostrar el skeleton de caracteres un momento y luego la foto con su fundido.
+ * Se usa como transición al llegar a una diapositiva. No hace nada con "reducir movimiento".
+ * @param {HTMLElement} root  <figure data-glyph>
+ * @param {number} [ms]
+ */
+export function replaySkeleton(root, ms = REPLAY_MS) {
+  if (reduceMotion || root.dataset.glyph === "static" || root.dataset.replaying) return;
+  const img = root.querySelector("img");
+  const canvas = root.querySelector("canvas");
+  const ctx = canvas?.getContext("2d");
+  if (!img || !canvas || !ctx || !(img.complete && img.naturalWidth)) return;
+  root.dataset.replaying = "";
+  root.classList.remove("is-loaded");
+  root.classList.add("is-loading");
+  const stop = startSkeleton(root, canvas, ctx);
+  window.setTimeout(() => {
+    stop();
+    root.classList.remove("is-loading");
+    void root.offsetWidth; // reinicia la animación del fundido
+    root.classList.add("is-loaded");
+    delete root.dataset.replaying;
+  }, ms);
+}

@@ -19,6 +19,7 @@ export const ui = {
       language: "Idioma",
       heroCanvas: "Animación interactiva: nube de caracteres",
       tech: "Tecnologías",
+      backToTop: "Volver arriba",
     },
     hero: {
       primary: "Cotizar un proyecto",
@@ -128,6 +129,12 @@ export const ui = {
       direct: "Escríbeme directo a",
       sentTitle: "¡Mensaje enviado!",
       subject: "Contacto desde yskrow.com",
+      required: "Este campo es obligatorio.",
+      emailInvalid: "Escribe un correo válido, por ejemplo nombre@correo.com.",
+      copyEmail: "Copiar",
+      copied: "Copiado",
+      copyLabel: "Copiar el correo",
+      chars: "caracteres",
     },
     cv: {
       kicker: "Currículum",
@@ -163,6 +170,7 @@ export const ui = {
       language: "Language",
       heroCanvas: "Interactive animation: character cloud",
       tech: "Technologies",
+      backToTop: "Back to top",
     },
     hero: {
       primary: "Get a quote",
@@ -271,6 +279,12 @@ export const ui = {
       direct: "Email me directly at",
       sentTitle: "Message sent!",
       subject: "Contact from yskrow.com",
+      required: "This field is required.",
+      emailInvalid: "Enter a valid email, like name@example.com.",
+      copyEmail: "Copy",
+      copied: "Copied",
+      copyLabel: "Copy the email address",
+      chars: "characters",
     },
     cv: {
       kicker: "Résumé",

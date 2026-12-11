@@ -23,7 +23,7 @@ const s = t(lang);
     <div class="picker" role="tablist" aria-label={s.services.choose}>
       {services.map((svc, i) => (
         <button
-          class="pick"
+          class="pick spotlight"
           role="tab"
           type="button"
           id={`svc-tab-${svc.cmd}`}
@@ -78,9 +78,9 @@ const s = t(lang);
 <section id="proceso" class="section wrap process" aria-labelledby="process-title">
   <div class="ruled process-rule reveal"><p class="chapter"><b>04</b> {s.nav.process}</p></div>
   <h2 id="process-title" class="reveal"><Rich text={s.process.title} /></h2>
-  <ol class="steps">
+  <ol class="steps reveal-stagger">
     {steps.map((step, i) => (
-      <li class="step reveal">
+      <li class="step">
         <span class="num">{String(i + 1).padStart(2, "0")}</span>
         <h3>{step.title[lang]}</h3>
         <p>{step.text[lang]}</p>
