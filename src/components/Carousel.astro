@@ -110,8 +110,15 @@ const ratio = first ? Math.min(MAX_RATIO, Math.max(MIN_RATIO, first.width / firs
     root.querySelectorAll<HTMLButtonElement>("[data-zoom]").forEach((b) => b.addEventListener("click", () => {
       dialog.showModal();
       view.go(Number(b.dataset.zoom), "instant");
+      // Entrada en el historial: así "atrás" (botón o gesto del teléfono) cierra la foto en vez de salir de la página
+      history.pushState({ ...history.state, viewer: true }, "");
     }));
-    dialog.addEventListener("close", () => main.go(view.index, "instant"));
+    window.addEventListener("popstate", () => { if (dialog.open) dialog.close(); });
+    dialog.addEventListener("close", () => {
+      main.go(view.index, "instant");
+      // Si se cerró con la ✕ o Esc, quita la entrada que agregamos para no dejar un "atrás" de más
+      if (history.state?.viewer) history.back();
+    });
     root.querySelector("[data-v-close]")?.addEventListener("click", () => dialog.close());
     root.querySelector("[data-v-prev]")?.addEventListener("click", () => view.go(view.index - 1));
     root.querySelector("[data-v-next]")?.addEventListener("click", () => view.go(view.index + 1));
