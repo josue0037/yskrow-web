@@ -36,7 +36,7 @@
 
   --pad-x: clamp(20px, 4vw, 64px);
   --max-w: 1312px;
-  --section-y: clamp(72px, 9vw, 140px);
+  --section-y: clamp(44px, 9vw, 140px);
   --radius-s: 4px;     /* tarjetas y controles: planos, esquinas casi rectas */
   --radius-m: 4px;
   --radius-l: 6px;

@@ -54,9 +54,12 @@ const author = data.author === "yael"
 
   {data.lang !== lang && <p class="lang-note">{s.blog.otherLangNote}</p>}
 
-  <div class="text">
+  <div class="text" data-clamp={mode === "feed" ? "" : undefined}>
     {showBody ? <Content /> : <p>{excerpt(post, 240)}</p>}
   </div>
+  {mode === "feed" && (
+    <button class="more" type="button" data-more data-less={s.blog.less} data-more-label={s.blog.more} aria-expanded="false" hidden>{s.blog.more}</button>
+  )}
 
   {mode === "full" && <slot />}
 
@@ -85,6 +88,20 @@ const author = data.author === "yael"
 </article>
 
 <script>
+  // Feed: el texto largo se recorta a unas líneas con "Ver más" (sin JS se ve completo)
+  for (const text of document.querySelectorAll<HTMLElement>("[data-clamp]")) {
+    const button = text.nextElementSibling;
+    if (!(button instanceof HTMLButtonElement) || !button.hasAttribute("data-more")) continue;
+    text.classList.add("clamped");
+    if (text.scrollHeight <= text.clientHeight + 4) { text.classList.remove("clamped"); continue; }
+    button.hidden = false;
+    button.addEventListener("click", () => {
+      const open = text.classList.toggle("clamped") === false;
+      button.setAttribute("aria-expanded", String(open));
+      button.textContent = (open ? button.dataset.less : button.dataset.moreLabel) ?? "";
+    });
+  }
+
   // Copiar enlace y compartir (delegado: sirve para todas las tarjetas de la página)
   const absolute = (path: string) => new URL(path, location.origin).href;
 
@@ -156,6 +173,17 @@ const author = data.author === "yael"
   .lang-note { font-family: var(--font-mono); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--mute); }
   .text { display: flex; flex-direction: column; gap: 12px; font-size: 17px; line-height: 1.55; color: var(--ink); }
   .text :global(p) { margin: 0; }
+  /* Unas 4 líneas visibles con desvanecido al final */
+  .text.clamped {
+    max-height: calc(1.55em * 4); overflow: hidden;
+    -webkit-mask-image: linear-gradient(#000 60%, transparent); mask-image: linear-gradient(#000 60%, transparent);
+  }
+  .more {
+    align-self: flex-start; margin-top: -4px; padding: 0; border: 0; background: none; cursor: pointer;
+    font: 500 15px/1.4 var(--font-body); color: var(--accent); text-underline-offset: 3px;
+  }
+  .more:hover { text-decoration: underline; }
+  .more:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
   .text :global(a) { color: var(--accent); text-underline-offset: 3px; }
   .read { align-self: flex-start; font-family: var(--font-mono); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink); text-underline-offset: 4px; }
 

@@ -123,8 +123,9 @@ const cvLinks = [
   .links a { text-underline-offset: 4px; }
 
   @media (max-width: 720px) {
-    .top { grid-template-columns: 96px 1fr; gap: 18px; }
-    .photo { width: 96px; height: 120px; }
+    /* En el teléfono la foto va arriba y grande, y el texto debajo */
+    .top { grid-template-columns: 1fr; gap: 20px; }
+    .photo { width: min(220px, 60vw); height: auto; aspect-ratio: 4 / 5; }
     .block { grid-template-columns: 1fr; gap: 12px; }
   }
 

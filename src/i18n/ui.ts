@@ -87,6 +87,8 @@ export const ui = {
       handle: "@yskrow",
       read: "Leer",
       openPost: "Abrir post",
+      more: "Ver más",
+      less: "Ver menos",
       copyLink: "Copiar enlace",
       copied: "Enlace copiado",
       share: "Compartir",
@@ -124,6 +126,7 @@ export const ui = {
       sent: "Listo. Recibí tu mensaje y te responderé pronto.",
       error: "No se pudo enviar. Inténtalo de nuevo o escríbeme directamente.",
       direct: "Escríbeme directo a",
+      sentTitle: "¡Mensaje enviado!",
       subject: "Contacto desde yskrow.com",
     },
     cv: {
@@ -227,6 +230,8 @@ export const ui = {
       handle: "@yskrow",
       read: "Read",
       openPost: "Open post",
+      more: "See more",
+      less: "See less",
       copyLink: "Copy link",
       copied: "Link copied",
       share: "Share",
@@ -264,6 +269,7 @@ export const ui = {
       sent: "Message sent. I’ll get back to you soon.",
       error: "Could not send your message. Try again or email me directly.",
       direct: "Email me directly at",
+      sentTitle: "Message sent!",
       subject: "Contact from yskrow.com",
     },
     cv: {

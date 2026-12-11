@@ -44,6 +44,14 @@ const mailto = `mailto:${contactEmail}?subject=${encodeURIComponent(s.contact.su
           <span data-submit-label>{s.contact.send}</span><span class="arrow" aria-hidden="true">→</span>
         </button>
       </div>
+      <div class="sent" data-sent-card hidden>
+        <svg class="sent-icon" viewBox="0 0 52 52" aria-hidden="true">
+          <circle class="sent-ring" cx="26" cy="26" r="24" />
+          <path class="sent-check" d="M15 27 l7 7 l15 -16" />
+        </svg>
+        <p class="sent-title">{s.contact.sentTitle}</p>
+        <p class="sent-text">{s.contact.sent}</p>
+      </div>
       <p class="form-status" data-contact-status role="status" aria-live="polite" data-sent={s.contact.sent} data-error={s.contact.error} data-sending={s.contact.sending}></p>
     </form>
   </div>
@@ -61,6 +69,19 @@ const mailto = `mailto:${contactEmail}?subject=${encodeURIComponent(s.contact.su
     if (started) started.value = String(Date.now());
 
     const idleLabel = label.textContent ?? "";
+    const sentCard = form.querySelector<HTMLElement>("[data-sent-card]");
+    const SENT_VISIBLE_MS = 5000;
+
+    // Tarjeta de "mensaje enviado" con palomita animada; se quita sola después de unos segundos
+    const showSent = () => {
+      if (!sentCard) { status.textContent = status.dataset.sent ?? ""; return; }
+      sentCard.hidden = false;
+      form.classList.add("is-sent");
+      window.setTimeout(() => {
+        form.classList.remove("is-sent");
+        sentCard.hidden = true;
+      }, SENT_VISIBLE_MS);
+    };
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
       button.disabled = true;
@@ -81,7 +102,7 @@ const mailto = `mailto:${contactEmail}?subject=${encodeURIComponent(s.contact.su
         if (!response.ok || !result.ok) throw new Error("Contact request failed");
         form.reset();
         if (started) started.value = String(Date.now());
-        status.textContent = status.dataset.sent ?? "";
+        showSent();
       } catch {
         status.textContent = status.dataset.error ?? "";
       } finally {
@@ -100,7 +121,7 @@ const mailto = `mailto:${contactEmail}?subject=${encodeURIComponent(s.contact.su
   .text { display: flex; flex-direction: column; gap: 14px; max-width: 640px; }
   h2 { font-size: var(--text-h2); font-weight: 300; }
   .text p { color: var(--mute); font-size: 17px; }
-  .contact-form { width: min(100%, 500px); display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .contact-form { position: relative; width: min(100%, 500px); display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
   label { display: grid; gap: 8px; color: var(--mute); font-family: var(--font-mono); font-size: 12px; }
   input, textarea {
     width: 100%; border: 1px solid var(--line-strong); border-radius: 4px; padding: 12px 14px;
@@ -115,6 +136,25 @@ const mailto = `mailto:${contactEmail}?subject=${encodeURIComponent(s.contact.su
   .form-actions button { border: 0; cursor: pointer; font: inherit; }
   .form-actions button:disabled { opacity: .65; cursor: wait; }
   .form-status { min-height: 1.5em; margin: -8px 0 0; color: var(--mute); font-size: 14px; }
+  /* Mensaje enviado: cubre el formulario con una palomita que se dibuja */
+  .sent {
+    position: absolute; inset: -8px; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 10px; text-align: center; padding: 24px; border-radius: 6px; background: var(--bg);
+    border: 1px solid var(--line-strong); animation: sent-in .45s var(--ease-out-expo, ease-out) both;
+  }
+  .sent[hidden] { display: none; }
+  .sent-icon { width: 64px; height: 64px; }
+  .sent-ring { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-dasharray: 151; stroke-dashoffset: 151; animation: draw .6s .1s ease-out forwards; }
+  .sent-check { fill: none; stroke: var(--accent); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 40; stroke-dashoffset: 40; animation: draw .35s .6s ease-out forwards; }
+  .sent-title { margin: 4px 0 0; font-size: 22px; font-weight: 500; color: var(--ink); }
+  .sent-text { margin: 0; max-width: 32ch; color: var(--mute); font-size: 15px; }
+  .is-sent > :not(.sent) { visibility: hidden; }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+  @keyframes sent-in { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) {
+    .sent { animation: none; }
+    .sent-ring, .sent-check { animation: none; stroke-dashoffset: 0; }
+  }
   .email { font-family: var(--font-mono); font-size: 14px; color: var(--ink); text-underline-offset: 5px; }
   .email:hover { color: var(--accent); }
   @media (max-width: 520px) { .contact-form { grid-template-columns: 1fr; } .direct, .message-field, .form-actions, .form-status { grid-column: auto; } }
