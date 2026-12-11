@@ -37,6 +37,7 @@ const mailto = `mailto:${contactEmail}?subject=${encodeURIComponent(s.contact.su
         <input name="website" tabindex="-1" autocomplete="off" />
       </label>
       <input type="hidden" name="lang" value={lang} />
+      <input type="hidden" name="started" value="" data-started />
       <div class="form-actions">
         <button class="btn btn-primary" type="submit" data-contact-submit>
           <span data-submit-label>{s.contact.send}</span><span class="arrow" aria-hidden="true">→</span>
@@ -54,6 +55,10 @@ const mailto = `mailto:${contactEmail}?subject=${encodeURIComponent(s.contact.su
     const button = form.querySelector<HTMLButtonElement>("[data-contact-submit]");
     const label = form.querySelector<HTMLElement>("[data-submit-label]");
     if (!status || !button || !label) return;
+
+    // Hora en que se abrió el formulario (el servidor rechaza envíos instantáneos de bots)
+    const started = form.querySelector<HTMLInputElement>("[data-started]");
+    if (started) started.value = String(Date.now());
 
     const idleLabel = label.textContent ?? "";
     form.addEventListener("submit", async (event) => {
@@ -75,6 +80,7 @@ const mailto = `mailto:${contactEmail}?subject=${encodeURIComponent(s.contact.su
         const result = (await response.json()) as { ok?: boolean };
         if (!response.ok || !result.ok) throw new Error("Contact request failed");
         form.reset();
+        if (started) started.value = String(Date.now());
         status.textContent = status.dataset.sent ?? "";
       } catch {
         status.textContent = status.dataset.error ?? "";

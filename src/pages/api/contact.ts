@@ -6,6 +6,47 @@ export const prerender = false;
 const MAX_BODY_BYTES = 12_000;
 const MAX_MESSAGE_LENGTH = 4_000;
 
+// Freno contra bots y abuso (cuida la cuota de Resend y tu bandeja).
+// Los contadores viven en la memoria de cada instancia del servidor: no son exactos
+// si Amplify levanta varias, pero cortan las ráfagas, que es lo que importa aquí.
+const RATE_WINDOW_MS = 10 * 60_000; // ventana por IP
+const RATE_MAX_PER_IP = 3;          // mensajes por IP en esa ventana
+const DAILY_MAX = 50;               // tope diario por instancia (Resend gratis: ~100/día)
+const MIN_FILL_MS = 3_000;          // nadie llena el formulario en menos de 3 s
+const MAX_FORM_AGE_MS = 24 * 60 * 60_000;
+
+const hitsByIp = new Map<string, number[]>();
+let day = "";
+let sentToday = 0;
+
+/** Registra un intento y dice si la IP ya pasó su límite. */
+function tooManyFromIp(ip: string, now: number): boolean {
+  const recent = (hitsByIp.get(ip) ?? []).filter((t) => now - t < RATE_WINDOW_MS);
+  const limited = recent.length >= RATE_MAX_PER_IP;
+  hitsByIp.set(ip, limited ? recent : [...recent, now]);
+  if (hitsByIp.size > 5_000) {
+    for (const [key, times] of hitsByIp) {
+      if (times.every((t) => now - t >= RATE_WINDOW_MS)) hitsByIp.delete(key);
+    }
+  }
+  return limited;
+}
+
+/** Cuenta un envío del día; false si ya se llegó al tope. */
+function takeDailySlot(now: number): boolean {
+  const today = new Date(now).toISOString().slice(0, 10);
+  if (today !== day) { day = today; sentToday = 0; }
+  if (sentToday >= DAILY_MAX) return false;
+  sentToday += 1;
+  return true;
+}
+
+function clientIp(request: Request, fallback: () => string): string {
+  const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+  if (forwarded) return forwarded;
+  try { return fallback(); } catch { return "unknown"; }
+}
+
 function response(status: number, ok: boolean, lang: string) {
   const headers = {
     "Cache-Control": "no-store",
@@ -31,7 +72,7 @@ function response(status: number, ok: boolean, lang: string) {
   });
 }
 
-export const POST: APIRoute = async ({ request }) => {
+export const POST: APIRoute = async ({ request, clientAddress }) => {
   const origin = request.headers.get("origin");
   if (!origin || origin !== new URL(request.url).origin) return response(403, false, "json");
 
@@ -69,6 +110,16 @@ export const POST: APIRoute = async ({ request }) => {
   const outputLang = wantsJson ? "json" : formLang;
   if (form.get("website")) return response(200, true, outputLang);
 
+  // Tiempo de llenado: lo pone el script del formulario al cargar la página.
+  const now = Date.now();
+  const startedAt = Number(form.get("started"));
+  const elapsed = now - startedAt;
+  if (!Number.isFinite(startedAt) || elapsed < MIN_FILL_MS || elapsed > MAX_FORM_AGE_MS) {
+    return response(400, false, outputLang);
+  }
+
+  if (tooManyFromIp(clientIp(request, () => clientAddress), now)) return response(429, false, outputLang);
+
   const name = form.get("name");
   const email = form.get("email");
   const message = form.get("message");
@@ -90,6 +141,7 @@ export const POST: APIRoute = async ({ request }) => {
 
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey) return response(503, false, outputLang);
+  if (!takeDailySlot(now)) return response(503, false, outputLang);
 
   try {
     const resend = await fetch("https://api.resend.com/emails", {

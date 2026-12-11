@@ -9,7 +9,7 @@ Sitio personal y de servicios de **Josué Yael Serrano**: sistemas a la medida, 
 - **Nube de bits en 3D** (`src/scripts/bitcloud.js`): miles de glifos con three.js (`InstancedMesh`) que reaccionan al cursor y al clic. Cada pocos segundos se juntan y forman una figura en 3D (PC, servidor, contenedor, carpeta) que va ligada a una sección del sitio.
 - **Figuras como líneas 3D** (`src/scripts/shapes.js`): cada figura es un conjunto de polilíneas que se muestrean en puntos; cada bit va a su punto con un resorte, así que se arma y se desarma sin saltos.
 - **Hero conectado a la animación**: al armarse una figura cambia el mensaje y se resalta su botón; al dar clic en un botón, la nube arma esa figura y luego lleva a la sección.
-- **Bilingüe** con el i18n de Astro; las páginas se prerenderizan y el endpoint de contacto corre en el servidor de Amplify.
+- **Bilingüe** con el i18n de Astro; el sitio es estático y solo el endpoint de contacto (`/api/contact`) corre en el servidor de Amplify.
 - Respeta `prefers-reduced-motion` y se adapta a móvil (la animación pasa a su propio bloque).
 
 ## Stack
@@ -21,7 +21,7 @@ Astro · three.js · TypeScript · CSS propio · simple-icons
 ```bash
 pnpm install
 pnpm dev      # http://localhost:4321
-pnpm build    # páginas estáticas y endpoint SSR para Amplify
+pnpm build    # páginas estáticas + endpoint de contacto para Amplify
 ```
 
 ## Formulario de contacto
