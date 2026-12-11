@@ -53,6 +53,8 @@ export interface Project {
   stack: string | Localized;
   /** Ruta a una captura real en /public. Sin captura se dibuja una pantalla genérica. */
   shot?: string;
+  /** A dónde lleva el póster: una URL pública (repo, demo) o un post del blog ("/blog/..."). */
+  href?: string;
 }
 
 export const projects: Project[] = [
@@ -70,6 +72,7 @@ export const projects: Project[] = [
     },
     stack: "Java · Swing · MySQL · iText",
     shot: "/img/proyectos/ventas.webp",
+    href: "/blog/sistema-ventas/",
   },
   {
     id: "possys",
@@ -85,6 +88,7 @@ export const projects: Project[] = [
     },
     stack: { es: "Visión por computadora · IA", en: "Computer vision · AI" },
     shot: "/img/proyectos/possys.webp",
+    href: "https://github.com/josue0037/possys_v1",
   },
   {
     id: "systecad",
@@ -100,6 +104,7 @@ export const projects: Project[] = [
     },
     stack: "React Native · NestJS · PostgreSQL + PostGIS · MapLibre",
     shot: "/img/proyectos/systecad.webp",
+    href: "https://systecad.pages.dev",
   },
   {
     id: "yskshop",
@@ -115,6 +120,7 @@ export const projects: Project[] = [
     },
     stack: "TypeScript · PostgreSQL · Prisma · Docker",
     shot: "/img/proyectos/yskshop.webp",
+    href: "/blog/yskshop-tiendas-locales/",
   },
   {
     id: "servidor",

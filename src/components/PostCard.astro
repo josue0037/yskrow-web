@@ -1,8 +1,8 @@
 ---
 // Un post del blog con estilo de red social (X): cabecera con la marca, texto, imágenes y acciones.
-// Las imágenes se ven en caracteres; al pasar el cursor aparece la foto real.
+// Las imágenes van en un carrusel tipo Instagram, igual en el feed y en la página del post.
 import { render } from "astro:content";
-import GlyphImage from "./GlyphImage.astro";
+import Carousel from "./Carousel.astro";
 import Rich from "./Rich.astro";
 import { t, localePath, type Lang } from "../i18n/ui";
 import { formatDate, projectLabels, excerpt, type Post } from "../data/blog";
@@ -23,7 +23,7 @@ const href = localePath(lang, `/blog/${post.id}/`);
 const isArticle = Boolean(data.title);
 const showBody = mode === "full" || !isArticle;
 const { Content } = await render(post);
-const media = mode === "feed" ? data.media.slice(0, 4) : [];
+const media = mode === "feed" ? data.media : [];
 const Heading = headingLevel;
 
 // Firma del post: la marca (logo) o yo con mi foto de GitHub
@@ -32,7 +32,7 @@ const author = data.author === "yael"
   : { name: "yskrow", handle: s.blog.handle, href: undefined, avatar: "/logo.svg", photo: false };
 ---
 
-<article class:list={["post", `media-${media.length}`]} data-project={data.project} lang={data.lang}>
+<article class="post" data-project={data.project} lang={data.lang}>
   <header class="head">
     <img class:list={["avatar", { photo: author.photo }]} src={author.avatar} alt="" width="40" height="40" />
     <div class="who">
@@ -62,13 +62,7 @@ const author = data.author === "yael"
 
   {isArticle && mode === "feed" && <a class="read" href={href}>{s.blog.read} <span aria-hidden="true">→</span></a>}
 
-  {media.length > 0 && (
-    <a class="media" href={href} aria-label={`${s.blog.openPost}: ${excerpt(post, 80)}`}>
-      {media.map((m, i) => (
-        <GlyphImage src={m.src} alt={m.alt} ratio={media.length === 1 ? "16 / 10" : "4 / 5"} cut={i === media.length - 1} />
-      ))}
-    </a>
-  )}
+  {media.length > 0 && <div class="media"><Carousel media={media} lang={lang} lazy /></div>}
 
   {data.links.length > 0 && (
     <ul class="links">
@@ -165,11 +159,7 @@ const author = data.author === "yael"
   .text :global(a) { color: var(--accent); text-underline-offset: 3px; }
   .read { align-self: flex-start; font-family: var(--font-mono); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink); text-underline-offset: 4px; }
 
-  .media { display: grid; gap: 6px; margin-top: 4px; text-decoration: none; }
-  .media-2 .media, .media-4 .media { grid-template-columns: 1fr 1fr; }
-  .media-3 .media { grid-template-columns: 1fr 1fr; }
-  .media-3 .media > :global(:first-child) { grid-row: span 2; }
-  .media:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+  .media { margin-top: 4px; }
 
   .links { display: flex; flex-wrap: wrap; gap: 8px 18px; }
   .links a { font-family: var(--font-mono); font-size: 13px; color: var(--ink); text-underline-offset: 4px; }

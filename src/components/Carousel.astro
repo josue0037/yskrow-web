@@ -10,9 +10,11 @@ import { imageSize } from "../utils/imageSize";
 interface Props {
   media: { src: string; alt: string }[];
   lang: Lang;
+  /** En el feed la primera imagen también carga diferida (hay varios carruseles en la página). */
+  lazy?: boolean;
 }
 
-const { media, lang } = Astro.props;
+const { media, lang, lazy = false } = Astro.props;
 const s = t(lang);
 const many = media.length > 1;
 
@@ -26,7 +28,7 @@ const ratio = first ? Math.min(MAX_RATIO, Math.max(MIN_RATIO, first.width / firs
   <ul class="track" data-track>
     {media.map((m, i) => (
       <li class="slide" aria-roledescription="slide" aria-label={`${s.blog.slide} ${i + 1} ${s.blog.of} ${media.length}`}>
-        <GlyphImage src={m.src} alt={m.alt} ratio="auto" reveal="settle" cut={false} eager={i === 0} class="contain" />
+        <GlyphImage src={m.src} alt={m.alt} ratio="auto" reveal="settle" cut={false} eager={!lazy && i === 0} class="contain" />
         <button class="zoom" type="button" data-zoom={i} aria-label={`${s.blog.zoom}: ${m.alt}`}></button>
       </li>
     ))}

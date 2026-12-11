@@ -125,10 +125,11 @@ const withMedia = posts.filter((p) => p.data.media.length > 0);
 
 <style>
   .blog {
-    display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: clamp(32px, 6vw, 96px);
+    display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); gap: clamp(32px, 6vw, 96px);
     padding-block: clamp(40px, 6vw, 88px) var(--section-y); align-items: start;
   }
-  .side { position: sticky; top: 32px; display: flex; flex-direction: column; gap: 20px; }
+  /* El panel va a la derecha en escritorio; en el HTML va primero para que en el teléfono quede arriba */
+  .side { grid-column: 2; grid-row: 1; position: sticky; top: 32px; display: flex; flex-direction: column; gap: 20px; }
   .side-rule { padding-top: 22px; }
   h1 { font-size: var(--text-h2); font-weight: 300; }
   .lead { color: var(--mute); max-width: 40ch; }
@@ -145,7 +146,8 @@ const withMedia = posts.filter((p) => p.data.media.length > 0);
   .filters button { border-color: var(--line-strong); }
   .filters button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 
-  .main { min-width: 0; }
+  .main { grid-column: 1; grid-row: 1; min-width: 0; }
+  [data-panel][hidden] { display: none; }
   .feed { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
   .feed > li[hidden], .gallery > li[hidden] { display: none; }
 
@@ -160,6 +162,7 @@ const withMedia = posts.filter((p) => p.data.media.length > 0);
 
   @media (max-width: 900px) {
     .blog { grid-template-columns: 1fr; }
+    .side, .main { grid-column: auto; grid-row: auto; }
     .side { position: static; }
     .gallery { gap: 3px; }
   }
