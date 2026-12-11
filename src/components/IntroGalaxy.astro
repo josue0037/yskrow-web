@@ -1,0 +1,115 @@
+---
+// Intro de la primera visita (solo en el inicio). Se muestra una vez por navegador: la marca se guarda en
+// localStorage, así que recargar no la repite y borrar los datos del sitio la vuelve a mostrar.
+// Se salta si hay preferencia de movimiento reducido o si se llega con un #ancla.
+import type { Lang } from "../i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const skipLabel = lang === "es" ? "Saltar intro" : "Skip intro";
+---
+
+<!-- Corre antes de pintar el resto del body: decide si hay intro y oculta la página para que no parpadee -->
+<script is:inline>
+  (function () {
+    var KEY = "yskrow:intro";
+    var root = document.documentElement;
+    try {
+      if (location.hash || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      if (localStorage.getItem(KEY)) return;
+      localStorage.setItem(KEY, "1");
+    } catch (e) {
+      return; // sin almacenamiento no se puede recordar: mejor no mostrarla nunca que siempre
+    }
+    root.classList.add("intro-on");
+    // Red de seguridad: si el script de la intro no llega a correr, la página no se queda oculta
+    setTimeout(function () {
+      if (!root.classList.contains("intro-started")) root.classList.remove("intro-on");
+    }, 4000);
+  })();
+</script>
+
+<div class="intro" data-intro aria-hidden="true">
+  <canvas></canvas>
+  <button class="intro-skip" type="button" data-intro-skip tabindex="-1">{skipLabel}</button>
+</div>
+
+<script>
+  import { runIntro } from "../scripts/intro.js";
+
+  const FONT_WAIT_MS = 1200;
+  const html = document.documentElement;
+  const root = document.querySelector<HTMLElement>("[data-intro]");
+
+  const start = async () => {
+    if (!root) return;
+    if (!html.classList.contains("intro-on")) {
+      root.remove();
+      return;
+    }
+    html.classList.add("intro-started");
+    window.scrollTo(0, 0);
+    // La fuente mono, para que las letras no cambien de forma a medio camino
+    await Promise.race([
+      document.fonts?.load('500 100px "Azeret Mono Variable"').catch(() => undefined),
+      new Promise((resolve) => setTimeout(resolve, FONT_WAIT_MS)),
+    ]);
+    runIntro(root, {
+      onCloud: () => html.classList.add("intro-cloud"),
+      onReveal: () => html.classList.add("intro-reveal"),
+      onDone: () => html.classList.remove("intro-on", "intro-started", "intro-cloud", "intro-reveal"),
+    });
+  };
+
+  start().catch((err) => {
+    console.error("No se pudo mostrar la intro.", err);
+    root?.remove();
+    html.classList.remove("intro-on", "intro-started", "intro-cloud", "intro-reveal");
+  });
+</script>
+
+<style>
+  .intro { display: none; }
+  :global(html.intro-on) .intro {
+    display: block; position: fixed; inset: 0; z-index: 1000;
+    background: #000; transition: opacity .45s ease;
+  }
+  :global(html.intro-on) .intro.is-live { background: transparent; }
+  :global(html.intro-on) .intro.is-out { opacity: 0; pointer-events: none; }
+  .intro canvas { display: block; width: 100%; height: 100%; }
+
+  .intro-skip {
+    position: absolute; right: var(--pad-x); bottom: clamp(20px, 4vh, 40px);
+    padding: 8px 12px; border: 0; background: transparent; cursor: pointer;
+    font-family: var(--font-mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase;
+    color: rgba(244, 244, 247, .38); transition: color .2s ease;
+  }
+  .intro-skip:hover, .intro-skip:focus-visible { color: var(--ink); }
+
+  /* (.copy y .msg son display: contents en móvil, por eso se ocultan sus hijos y no ellos) */
+  /* Mientras corre, la página está oculta (sin scroll). Primero aparece la nube, luego lo demás, despacio */
+  :global(html.intro-on) { overflow: hidden; }
+  :global(html.intro-on .skip-link),
+  :global(html.intro-on .site-header),
+  :global(html.intro-on #canvas-container),
+  :global(html.intro-on .hero .shade),
+  :global(html.intro-on .hero .kicker),
+  :global(html.intro-on .hero .msg > *),
+  :global(html.intro-on .hero .cta),
+  :global(html.intro-on .hero .marquee),
+  :global(html.intro-on main > :not(.hero)),
+  :global(html.intro-on .site-footer) { opacity: 0; }
+
+  :global(html.intro-on.intro-cloud #canvas-container) { opacity: 1; transition: opacity 1.4s ease; }
+  :global(html.intro-on.intro-reveal .hero .shade) { opacity: 1; transition: opacity 1.2s ease; }
+  :global(html.intro-on.intro-reveal .site-header) { opacity: 1; transition: opacity 1.4s ease .15s; }
+  :global(html.intro-on.intro-reveal .hero .kicker),
+  :global(html.intro-on.intro-reveal .hero .msg > *),
+  :global(html.intro-on.intro-reveal .hero .cta) { opacity: 1; transition: opacity 1.6s ease .45s; }
+  :global(html.intro-on.intro-reveal .hero .marquee),
+  :global(html.intro-on.intro-reveal main > :not(.hero)),
+  :global(html.intro-on.intro-reveal .site-footer) { opacity: 1; transition: opacity 1.4s ease .85s; }
+</style>

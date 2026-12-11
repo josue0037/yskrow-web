@@ -5,6 +5,7 @@ import "@fontsource-variable/azeret-mono";
 import "../styles/global.css";
 import SiteHeader from "../components/SiteHeader.astro";
 import SiteFooter from "../components/SiteFooter.astro";
+import IntroGalaxy from "../components/IntroGalaxy.astro";
 import { localePath, type Lang } from "../i18n/ui";
 import { links } from "../data/site";
 
@@ -19,9 +20,11 @@ interface Props {
   /** Imagen para compartir (ruta en /public). Por defecto, la foto de perfil. */
   image?: string;
   type?: "website" | "article";
+  /** Intro de la primera visita (solo el inicio). */
+  intro?: boolean;
 }
 
-const { lang, title, description, path, overlayHeader = false, image = "/img/yael-og.jpg", type = "website" } = Astro.props;
+const { lang, title, description, path, overlayHeader = false, image = "/img/yael-og.jpg", type = "website", intro = false } = Astro.props;
 const site = Astro.site ?? new URL("https://yskrow.com");
 const canonical = new URL(localePath(lang, path), site).href;
 const alternates = (["es", "en"] as const).map((l) => ({ lang: l, href: new URL(localePath(l, path), site).href }));
@@ -66,6 +69,7 @@ const person = {
     <script is:inline>document.documentElement.classList.add("js");</script>
   </head>
   <body>
+    {intro && <IntroGalaxy lang={lang} />}
     <a class="skip-link" href="#contenido">{lang === "es" ? "Saltar al contenido" : "Skip to content"}</a>
     <SiteHeader lang={lang} path={path} overlay={overlayHeader} />
     <main id="contenido">

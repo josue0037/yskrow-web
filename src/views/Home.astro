@@ -16,7 +16,7 @@ const { lang } = Astro.props;
 const s = t(lang);
 ---
 
-<Base lang={lang} title={s.meta.homeTitle} description={s.meta.homeDescription} path="/" overlayHeader>
+<Base lang={lang} title={s.meta.homeTitle} description={s.meta.homeDescription} path="/" overlayHeader intro>
   <Hero lang={lang} />
   <!-- Abre y cierra en oscuro; el centro va en claro, con una banda gris para servicios -->
   <div class="theme-light">
