@@ -158,5 +158,9 @@ const linkFor = (href?: string) => {
     article { padding: 24px 22px 0; }
     .screen { height: 170px; }
     .next { min-height: 300px; }
+    /* En el teléfono la etiqueta de estado baja de renglón en vez de salirse de la tarjeta */
+    .meta { flex-wrap: wrap; justify-content: flex-start; align-items: flex-start; gap: 8px; }
+    .status { white-space: normal; }
+    .go { top: 18px; right: 18px; width: 36px; height: 36px; }
   }
 </style>

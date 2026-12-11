@@ -72,7 +72,8 @@ function response(status: number, ok: boolean, lang: string) {
   });
 }
 
-export const POST: APIRoute = async ({ request, clientAddress }) => {
+export const POST: APIRoute = async (context) => {
+  const { request } = context;
   const origin = request.headers.get("origin");
   if (!origin || origin !== new URL(request.url).origin) return response(403, false, "json");
 
@@ -118,7 +119,7 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
     return response(400, false, outputLang);
   }
 
-  if (tooManyFromIp(clientIp(request, () => clientAddress), now)) return response(429, false, outputLang);
+  if (tooManyFromIp(clientIp(request, () => context.clientAddress) /* se lee solo si hace falta: Amplify no lo ofrece y lanzaría error */, now)) return response(429, false, outputLang);
 
   const name = form.get("name");
   const email = form.get("email");
