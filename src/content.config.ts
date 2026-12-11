@@ -32,7 +32,7 @@ const posts = defineCollection({
         poster: z.string().startsWith("/posts/"),
         label: z.string().min(1),
       })
-      .optional(),
+      .nullish(), // el panel /admin puede guardar null cuando no hay video
     links: z.array(z.object({ label: z.string(), href: z.string().url() })).default([]),
     /** Con qué IAs me apoyé (se muestra como etiqueta). */
     ai: z.array(z.string()).default([]),
