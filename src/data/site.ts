@@ -120,7 +120,7 @@ export const projects: Project[] = [
     },
     stack: "TypeScript · PostgreSQL · Prisma · Docker",
     shot: "/img/proyectos/yskshop.webp",
-    href: "/blog/yskshop-tiendas-locales/",
+    href: "https://shop.yskrow.com/",
   },
   {
     id: "servidor",
