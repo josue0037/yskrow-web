@@ -11,3 +11,5 @@ dist/
 /assets/
 /borradores/
 /.claude/
+.amplify/
+.pnpm-store/
