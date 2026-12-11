@@ -116,7 +116,13 @@ export const ui = {
     contact: {
       title: "*¿Tienes un proyecto* o una vacante?",
       lead: "Cuéntame qué necesitas: un sistema, un sitio, soporte o un puesto en tu equipo.",
-      write: "Escribir un correo",
+      name: "Tu nombre",
+      email: "Tu correo",
+      message: "¿En qué te puedo ayudar?",
+      send: "Enviar mensaje",
+      sending: "Enviando…",
+      sent: "Listo. Recibí tu mensaje y te responderé pronto.",
+      error: "No se pudo enviar. Inténtalo de nuevo o escríbeme directamente.",
       subject: "Contacto desde yskrow.com",
     },
     cv: {
@@ -249,7 +255,13 @@ export const ui = {
     contact: {
       title: "*Have a project* or an opening?",
       lead: "Tell me what you need: a system, a website, support, or a role on your team.",
-      write: "Send an email",
+      name: "Your name",
+      email: "Your email",
+      message: "How can I help?",
+      send: "Send message",
+      sending: "Sending…",
+      sent: "Message sent. I’ll get back to you soon.",
+      error: "Could not send your message. Try again or email me directly.",
       subject: "Contact from yskrow.com",
     },
     cv: {

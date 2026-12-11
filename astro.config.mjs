@@ -1,8 +1,10 @@
 import { defineConfig } from "astro/config";
+import amplify from "@aws-amplifygen3/adapter-astro";
 
 export default defineConfig({
   site: "https://yskrow.com",
-  output: "static",
+  output: "server",
+  adapter: amplify(),
   trailingSlash: "ignore",
   i18n: {
     defaultLocale: "es",

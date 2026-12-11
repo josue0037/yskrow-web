@@ -1,11 +1,9 @@
-// Configuración de hosting de Amplify (Gen 3). El sitio es 100% estático:
-// no usa adaptador, Amplify sirve directo la carpeta dist/ que genera Astro.
-// Amplify construye con Node.js 24 (Astro 7 pide Node >= 22.23, así que sirve).
+// Hosting de Amplify Gen 3. El adaptador de Astro genera el despliegue SSR.
 {
   "name": "yskrow-web",
   "deploy": {
     "install": "pnpm install --frozen-lockfile",
     "build": "pnpm run build",
-    "output_directory": "dist"
+    "output_directory": ".amplify"
   }
 }
