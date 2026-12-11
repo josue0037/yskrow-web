@@ -8,7 +8,8 @@
     "build": "astro build",
     "preview": "astro preview",
     "check": "astro check",
-    "astro": "astro"
+    "astro": "astro",
+    "cv:pdf": "astro build && node scripts/cv-pdf.mjs"
   },
   "dependencies": {
     "@fontsource-variable/aleo": "^5.3.1",

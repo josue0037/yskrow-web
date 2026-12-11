@@ -1,0 +1,135 @@
+---
+// CV descargable en formato Harvard: una columna, texto real, títulos estándar y sin foto,
+// para que los analizadores de CV (ATS / IA) lo lean bien. Sin ubicación: el sitio es público.
+// El PDF se genera con `pnpm cv:pdf` (scripts/cv-pdf.mjs) a partir de esta página.
+import { t, type Lang } from "../i18n/ui";
+import { contactEmail, education, languages, links, projects, skillGroups, softSkills, pick } from "../data/site";
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const s = t(lang);
+
+const labels = {
+  es: {
+    title: "CV · Josué Yael Serrano Cano",
+    role: "Estudiante de Ingeniería en Sistemas Computacionales · Técnico en Soporte y Mantenimiento de Equipo de Cómputo",
+    summary: "Resumen profesional",
+    education: "Educación",
+    experience: "Experiencia y proyectos",
+    skills: "Habilidades técnicas",
+    soft: "Habilidades blandas",
+    languages: "Idiomas",
+    stack: "Tecnologías",
+  },
+  en: {
+    title: "Résumé · Josué Yael Serrano Cano",
+    role: "Computer Systems Engineering Student · Computer Support and Maintenance Technician",
+    summary: "Professional summary",
+    education: "Education",
+    experience: "Experience and projects",
+    skills: "Technical skills",
+    soft: "Soft skills",
+    languages: "Languages",
+    stack: "Technologies",
+  },
+}[lang];
+
+// Orden por relevancia para un reclutador: experiencia real primero.
+const ORDER = ["systecad", "ventas", "yskshop", "possys", "servidor"];
+const experience = [...projects].sort((a, b) => ORDER.indexOf(a.id) - ORDER.indexOf(b.id));
+
+const contact = [
+  { href: `mailto:${contactEmail}`, text: contactEmail },
+  { href: links.linkedin, text: links.linkedin.replace(/^https:\/\/(www\.)?/, "") },
+  { href: links.githubPersonal, text: links.githubPersonal.replace(/^https:\/\//, "") },
+  { href: "https://yskrow.com", text: "yskrow.com" },
+];
+---
+
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>{labels.title}</title>
+    <style is:inline>
+      @page { size: letter; margin: 0.45in 0.6in; }
+      * { box-sizing: border-box; }
+      body { margin: 0 auto; max-width: 8.5in; padding: 0.4in; font: 10pt/1.27 "Times New Roman", Times, serif; color: #000; background: #fff; }
+      @media print { body { padding: 0; max-width: none; } }
+      h1 { margin: 0; font-size: 20pt; font-weight: 700; text-align: center; letter-spacing: .02em; }
+      .role { margin: 2pt 0 0; text-align: center; }
+      .contact { margin: 3pt 0 0; text-align: center; }
+      .contact a { color: #000; text-decoration: none; }
+      h2 { margin: 9pt 0 3pt; padding-bottom: 1pt; border-bottom: 1px solid #000; font-size: 11pt; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+      p { margin: 0; }
+      .entry { margin: 0 0 4pt; break-inside: avoid; }
+      .head { display: flex; justify-content: space-between; gap: 12pt; }
+      .head strong { font-weight: 700; }
+      .head span { font-style: italic; text-align: right; }
+      ul { margin: 2pt 0 0; padding-left: 16pt; }
+      li { margin: 0 0 1pt; }
+      .plain { list-style: none; padding: 0; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Josué Yael Serrano Cano</h1>
+      <p class="role">{labels.role}</p>
+      <p class="contact">
+        {contact.map((c, i) => (
+          <>{i > 0 && " | "}<a href={c.href}>{c.text}</a></>
+        ))}
+      </p>
+    </header>
+
+    <section>
+      <h2>{labels.summary}</h2>
+      <p>{s.cv.summary}</p>
+    </section>
+
+    <section>
+      <h2>{labels.education}</h2>
+      {education.map((e) => (
+        <div class="entry">
+          <p><strong>{e.title[lang]}</strong></p>
+          <p>{e.detail[lang]}</p>
+        </div>
+      ))}
+    </section>
+
+    <section>
+      <h2>{labels.experience}</h2>
+      {experience.map((p) => (
+        <div class="entry">
+          <p class="head"><strong>{p.name} · {p.kind[lang]}</strong><span>{p.status[lang]}</span></p>
+          <ul>
+            <li>{p.description[lang]}</li>
+            <li>{labels.stack}: {pick(p.stack, lang).replaceAll(" · ", ", ")}</li>
+          </ul>
+        </div>
+      ))}
+    </section>
+
+    <section>
+      <h2>{labels.skills}</h2>
+      <ul class="plain">
+        {skillGroups.map((g) => <li><strong>{g.label[lang]}:</strong> {g.items[lang].join(", ")}</li>)}
+      </ul>
+    </section>
+
+    <section>
+      <h2>{labels.soft}</h2>
+      <p>{softSkills[lang].join(", ")}</p>
+    </section>
+
+    <section>
+      <h2>{labels.languages}</h2>
+      <p>{languages[lang].replaceAll(" · ", ", ")}</p>
+    </section>
+  </body>
+</html>

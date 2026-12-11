@@ -257,8 +257,8 @@ export const languages: Localized = {
 const same = (items: string[]): Record<Lang, string[]> => ({ es: items, en: items });
 
 export const skillGroups: { label: Localized; items: Record<Lang, string[]> }[] = [
-  { label: { es: "Desarrollo", en: "Development" }, items: same(["JavaScript", "HTML", "CSS", "PHP", "Node.js", "React", "Angular"]) },
-  { label: { es: "Bases de datos", en: "Databases" }, items: same(["PostgreSQL", "MariaDB", "MySQL", "SQL Server"]) },
+  { label: { es: "Desarrollo", en: "Development" }, items: same(["JavaScript", "TypeScript", "Node.js", "NestJS", "React", "React Native", "Angular", "PHP", "Java", "HTML", "CSS"]) },
+  { label: { es: "Bases de datos", en: "Databases" }, items: same(["PostgreSQL", "PostGIS", "MySQL", "MariaDB", "SQL Server", "Prisma"]) },
   { label: { es: "Herramientas", en: "Tools" }, items: same(["Git / GitHub", "Docker", "Linux", "SSH", "Firebase", "Cloudflare", "VirtualBox", "KVM / QEMU"]) },
   {
     label: { es: "Infraestructura", en: "Infrastructure" },
@@ -270,8 +270,8 @@ export const skillGroups: { label: Localized; items: Record<Lang, string[]> }[] 
   {
     label: { es: "Seguridad", en: "Security" },
     items: {
-      es: ["Seguridad en aplicaciones y bases de datos (inyección SQL, 2FA, hash de contraseñas)", "Informática forense (cadena de custodia)"],
-      en: ["Application and database security (SQL injection, 2FA, password hashing)", "Digital forensics (chain of custody)"],
+      es: ["Seguridad en aplicaciones y bases de datos (inyección SQL, 2FA, hash de contraseñas)", "Informática forense y legal (cadena de custodia)"],
+      en: ["Application and database security (SQL injection, 2FA, password hashing)", "Digital forensics and legal aspects (chain of custody)"],
     },
   },
 ];

@@ -35,7 +35,7 @@ const cvLinks = [
         </dl>
       </div>
       <div class="tools no-print">
-        <button class="btn btn-dark" type="button" data-print>{s.cv.print}</button>
+        <a class="btn btn-dark" href={`/cv/josue-yael-serrano-cano-cv-${lang}.pdf`} download>{s.cv.print}</a>
         <a class="btn btn-ghost" href={localePath(lang, "/")}>{s.cv.back}</a>
       </div>
     </header>
@@ -93,10 +93,6 @@ const cvLinks = [
   </div>
 </Base>
 
-<script>
-  document.querySelector("[data-print]")?.addEventListener("click", () => window.print());
-</script>
-
 <style>
   .cv { max-width: calc(980px + var(--pad-x) * 2); padding-block: clamp(40px, 6vw, 88px) var(--section-y); display: flex; flex-direction: column; gap: 8px; }
   .top { display: grid; grid-template-columns: 140px 1fr; gap: 28px; align-items: center; padding-bottom: 36px; border-bottom: 1px solid var(--line); }
@@ -138,6 +134,7 @@ const cvLinks = [
     .role, .summary, .list p, .quick dd { color: #222; }
     .chip { background: #f2f2f2; border-color: #ddd; color: #111; }
     .links a { color: #111; }
-    .photo { filter: none; }
+    .photo { display: none; } /* el CV impreso va sin foto, como el PDF */
+    .top { grid-template-columns: 1fr; }
   }
 </style>
