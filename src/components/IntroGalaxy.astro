@@ -80,6 +80,11 @@ const skipLabel = lang === "es" ? "Saltar intro" : "Skip intro";
   :global(html.intro-on) .intro.is-live { background: transparent; }
   :global(html.intro-on) .intro.is-out { opacity: 0; pointer-events: none; }
   .intro canvas { display: block; width: 100%; height: 100%; }
+  /* La galaxia ya aterrizada, dentro del contenedor de la nube y encima de ella (no recibe clics) */
+  :global(#canvas-container canvas.intro-landing) {
+    position: absolute; inset: 0; z-index: 2; pointer-events: none; transition: opacity .45s ease;
+  }
+  :global(#canvas-container canvas.intro-landing.is-out) { opacity: 0; }
 
   .intro-skip {
     position: absolute; right: var(--pad-x); bottom: clamp(20px, 4vh, 40px);

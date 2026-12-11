@@ -1,6 +1,7 @@
 // Intro de la primera visita: un carácter que va cambiando hasta formar Y-S-K-R-O-W, la palabra completa,
 // un enjambre de esas mismas letras que se pierde entre sí y forma una galaxia. La galaxia se queda sola
-// un segundo, viaja al lugar de la nube del hero y la página aparece poco a poco.
+// un segundo y viaja al lugar de la nube del hero. Ahí aterriza en un canvas propio, dentro del contenedor
+// de la nube, y se abre y se disuelve mientras la nube aparece debajo; la página aparece poco a poco.
 // Canvas 2D a pantalla completa; sin dependencias.
 
 const WORD = 'YSKROW';
@@ -20,6 +21,7 @@ const T_DRIFT = 550;          // cada letra flota libre antes de buscar su lugar
 const T_CONVERGE = 1700;
 const T_GALAXY_HOLD = 1000;   // la galaxia, sola, un segundo
 const T_MOVE = 1500;          // viaje a la nube
+const T_DISSOLVE = 1900;      // ya dentro de la nube, la galaxia se abre y se disuelve en ella
 const T_REVEAL_DELAY = 600;   // desde que empieza el viaje hasta que aparece el resto de la página
 const T_CLEANUP = 2600;       // tiempo para que terminen las transiciones de la página
 
@@ -122,6 +124,7 @@ export function runIntro(root, hooks) {
 
   let raf = 0;
   let finished = false;
+  let landing = null;   // canvas de la galaxia dentro de la nube, una vez que aterriza
   let cloudShown = false;
   let revealShown = false;
   const t0 = performance.now();
@@ -138,6 +141,12 @@ export function runIntro(root, hooks) {
     window.removeEventListener('keydown', onKey);
     root.classList.add('is-out');
     window.setTimeout(() => { root.remove(); }, skipped ? 500 : 50);
+    if (landing) {
+      const done = landing.canvas;
+      landing = null;
+      done.classList.add('is-out');
+      window.setTimeout(() => done.remove(), skipped ? 500 : 0);
+    }
     window.setTimeout(hooks.onDone, T_CLEANUP);
   };
 
@@ -155,7 +164,7 @@ export function runIntro(root, hooks) {
   const cloudTarget = () => {
     const box = document.getElementById('canvas-container')?.getBoundingClientRect();
     if (!box || box.width === 0) return { x: cx, y: cy, scale: 0.6 };
-    return { x: box.left + box.width / 2, y: box.top + box.height / 2, scale: (Math.min(box.width, box.height) * 0.36) / galaxyR };
+    return { x: box.left + box.width / 2, y: box.top + box.height / 2, scale: (Math.min(box.width, box.height) * 0.32) / galaxyR };
   };
   let target = null;
 
@@ -167,6 +176,24 @@ export function runIntro(root, hooks) {
     const ly = (Math.sin(a) * GALAXY_TILT + p.z) * p.r * galaxyR + p.z * galaxyR * 0.4;
     const cos = Math.cos(GALAXY_ROT), sin = Math.sin(GALAXY_ROT);
     return { x: gx + (lx * cos - ly * sin) * scale, y: gy + (lx * sin + ly * cos) * scale, front: Math.sin(a) };
+  };
+
+  /** Pasa la galaxia a un canvas dentro del contenedor de la nube, en la misma posición en pantalla. */
+  const land = () => {
+    const host = document.getElementById('canvas-container');
+    const box = host?.getBoundingClientRect();
+    if (!host || !box || box.width === 0 || !target) return false;
+    const c = document.createElement('canvas');
+    c.className = 'intro-landing';
+    c.setAttribute('aria-hidden', 'true');
+    c.width = Math.round(box.width * dpr);
+    c.height = Math.round(box.height * dpr);
+    const lctx = c.getContext('2d');
+    if (!lctx) return false;
+    lctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    host.appendChild(c);
+    landing = { canvas: c, ctx: lctx, w: box.width, h: box.height, x: target.x - box.left, y: target.y - box.top };
+    return true;
   };
 
   const drawBig = (ch, x, y, alpha) => {
@@ -199,19 +226,14 @@ export function runIntro(root, hooks) {
     for (let i = 0; i < last; i++) drawBig(WORD[i], slotX(i), cy + (1 - k) * 10, k);
   };
 
-  const drawSwarm = (t) => {
+  /**
+   * @param {CanvasRenderingContext2D} c  dónde pintar (la capa de la intro o el canvas dentro de la nube)
+   * @param {number} spread  >1 abre la galaxia (las letras se separan sin crecer) al disolverse
+   */
+  const drawSwarm = (c, t, gx, gy, scale, fade, spread) => {
     const ts = t - SWARM_START;
-    let gx = cx, gy = cy, scale = 1, fade = 1;
-    if (t >= MOVE_START) {
-      target ??= cloudTarget();
-      const m = easeInOut(clamp01((t - MOVE_START) / T_MOVE));
-      gx = lerp(cx, target.x, m); gy = lerp(cy, target.y, m);
-      scale = lerp(1, target.scale, m);
-      fade = 1 - smoothstep(0.4, 1, (t - MOVE_START) / T_MOVE);
-    }
-
-    ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
+    c.save();
+    c.globalCompositeOperation = 'lighter';
     for (const p of particles) {
       const u = ts - p.spawn;
       if (u < 0) continue;
@@ -221,7 +243,7 @@ export function runIntro(root, hooks) {
       const sx = p.ox + p.vx * travel;
       const sy = p.oy + p.vy * travel;
       const k = easeInOut(clamp01((u - T_DRIFT) / T_CONVERGE));
-      const g = galaxyPoint(p, t, gx, gy, scale);
+      const g = galaxyPoint(p, t, gx, gy, scale * spread);
       const x = lerp(sx, g.x, k);
       const y = lerp(sy, g.y, k);
       const size = lerp(p.startSize, p.size * (0.85 + 0.15 * g.front) * Math.max(scale, 0.5), k);
@@ -232,21 +254,33 @@ export function runIntro(root, hooks) {
       if (k < 1 && Math.random() < 0.015) p.ch = Math.floor(Math.random() * WORD.length);
       const sprite = (p.green ? sprites.accent : sprites.ink)[p.ch];
       const s = size * 1.4;
-      ctx.globalAlpha = alpha;
-      ctx.drawImage(sprite, x - s / 2, y - s / 2, s, s);
+      c.globalAlpha = alpha;
+      c.drawImage(sprite, x - s / 2, y - s / 2, s, s);
     }
-    ctx.restore();
+    c.restore();
 
     // Brillo del núcleo
     const formed = smoothstep(SWARM_START + T_SPAWN, FORMED_AT, t);
     if (formed > 0) {
       const rad = galaxyR * 0.32 * scale;
-      const glow = ctx.createRadialGradient(gx, gy, 0, gx, gy, rad);
+      const glow = c.createRadialGradient(gx, gy, 0, gx, gy, rad);
       glow.addColorStop(0, `rgba(220, 255, 238, ${0.22 * formed * fade})`);
       glow.addColorStop(1, 'rgba(61, 220, 151, 0)');
-      ctx.fillStyle = glow;
-      ctx.fillRect(gx - rad, gy - rad, rad * 2, rad * 2);
+      c.fillStyle = glow;
+      c.fillRect(gx - rad, gy - rad, rad * 2, rad * 2);
     }
+  };
+
+  // Ya en la nube: la galaxia sigue girando, se abre y se apaga mientras la nube 3D aparece debajo
+  const frameLanding = (now) => {
+    if (!landing) return;
+    const t = now - t0;
+    const u = clamp01((t - MOVE_END) / T_DISSOLVE);
+    const { ctx: c, w: lw, h: lh, x, y } = landing;
+    c.clearRect(0, 0, lw, lh);
+    drawSwarm(c, t, x, y, target.scale, 1 - smoothstep(0.12, 1, u), 1 + 0.9 * easeOut(u));
+    if (u >= 1) { finish(false); return; }
+    raf = requestAnimationFrame(frameLanding);
   };
 
   const frame = (now) => {
@@ -257,11 +291,24 @@ export function runIntro(root, hooks) {
 
     if (t < WORD_START) drawCycle(t);
     else if (t < SWARM_START) drawWord(t);
-    else drawSwarm(t);
+    else if (t < MOVE_START) drawSwarm(ctx, t, cx, cy, 1, 1, 1);
+    else {
+      target ??= cloudTarget();
+      const m = easeInOut(clamp01((t - MOVE_START) / T_MOVE));
+      drawSwarm(ctx, t, lerp(cx, target.x, m), lerp(cy, target.y, m), lerp(1, target.scale, m), 1, 1);
+    }
 
     if (t >= MOVE_START) showCloud();
     if (t >= MOVE_START + T_REVEAL_DELAY) showReveal();
-    if (t >= MOVE_END) { finish(false); return; }
+    if (t >= MOVE_END) {
+      // Aterriza: la capa negra ya es transparente; la galaxia sigue en el canvas de la nube
+      if (!land()) { finish(false); return; }
+      ctx.clearRect(0, 0, w, h);
+      root.classList.add('is-out');
+      root.style.pointerEvents = 'none';
+      raf = requestAnimationFrame(frameLanding);
+      return;
+    }
     raf = requestAnimationFrame(frame);
   };
 
