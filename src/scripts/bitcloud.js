@@ -30,7 +30,10 @@ export async function mountBitCloud() {
         shapeSpacing: 0.3,         // Separación entre caracteres del trazo
         shapeForward: 4.2,         // Qué tan delante del centro de la nube se dibuja
         shapeOffsetX: 1.6,         // Escritorio: corrimiento a la derecha (el borde izquierdo del canvas se desvanece)
-        shapeSizeMobile: 0.95,     // Móvil: la figura va centrada en su propio bloque
+        shapeSizeMobile: 0.95,     // Móvil: la figura va centrada detrás del texto
+        shapeFitMin: 0.72,         // Móvil: límites del tamaño al ajustar la figura al hueco sobre el texto
+        shapeFitMax: 1.15,
+        shapeFitGap: 14,           // Móvil: aire (px) entre la figura, el encabezado y el texto
         shapeEase: 1.6,            // Velocidad del ensamble (más alto = más rápido)
         shapeStagger: 0.9,         // Retraso máximo entre caracteres (efecto de "llegar uno por uno")
         shapeStaggerFast: 0.3,     // Lo mismo, cuando la figura se pidió con un clic
@@ -937,6 +940,8 @@ export async function mountBitCloud() {
         updatePointer(e);
         const bit = pickBitUnderPointer();
         press = { x: e.clientX, y: e.clientY, time: performance.now(), bit, dragged: false };
+        // Con el dedo no se gira la cámara: ese gesto es para desplazar la página
+        if (e.pointerType === 'touch') controls.enabled = false;
         if (bit && !intro.active) {
           controls.enabled = false;
           if (!bit.fragment && !bit.selection && !bit.orbit) startGrab(bit, clock.getElapsedTime());
@@ -945,11 +950,16 @@ export async function mountBitCloud() {
 
       container.addEventListener('pointermove', (e) => {
         updatePointer(e);
-        if (press && !press.bit && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 6) {
+        if (press && !press.bit && e.pointerType !== 'touch' && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 6) {
           press.dragged = true;
           switchToFreeCamera();
         }
       });
+
+      // Mantener y luego mover el dedo sí arrastra el carácter en vez de la página
+      container.addEventListener('touchmove', (e) => {
+        if (grab && press && performance.now() - press.time > CONFIG.clickMaxMs && e.cancelable) e.preventDefault();
+      }, { passive: false });
 
       function firePulse(click) {
         if (!click.origin) return;
@@ -992,7 +1002,7 @@ export async function mountBitCloud() {
 
         const heldMs = performance.now() - p.time;
         const moved = Math.hypot(e.clientX - p.x, e.clientY - p.y);
-        const isClick = heldMs < CONFIG.clickMaxMs && moved < 8 && !p.dragged;
+        const isClick = e.type !== 'pointercancel' && heldMs < CONFIG.clickMaxMs && moved < 8 && !p.dragged;
         const torn = grab && grab.torn;
 
         if (grab && !torn && !isClick) {
@@ -1481,6 +1491,35 @@ export async function mountBitCloud() {
       const shapePoint = new THREE.Vector3();
       const shapeRel = new THREE.Vector3();
 
+      // Móvil y tablet: la figura se centra en el hueco entre el encabezado y el texto, y toma el tamaño que cabe ahí.
+      // Se mide en vivo porque el texto cambia de alto con cada mensaje.
+      const narrow = window.matchMedia('(max-width: 1023px)');
+      const headerEl = document.querySelector('.site-header');
+      const copyEl = document.querySelector('.hero .copy');
+      const fit = { oy: 0, scale: 1, goalOy: 0, goalScale: 1, halfHeight: 0 };
+
+      function measureFit() {
+        fit.goalOy = 0;
+        fit.goalScale = 1;
+        if (!narrow.matches || !copyEl || !fit.halfHeight) return;
+        const box = container.getBoundingClientRect();
+        const top = (headerEl ? headerEl.offsetHeight : 0) + CONFIG.shapeFitGap;
+        const bottom = copyEl.getBoundingClientRect().top - box.top - CONFIG.shapeFitGap;
+        if (bottom <= top) return;
+        const distance = camera.position.distanceTo(controls.target) - CONFIG.shapeForward;
+        const unitsPerPx = 2 * distance * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / box.height;
+        fit.goalOy = (box.height / 2 - (top + bottom) / 2) * unitsPerPx;
+        fit.goalScale = THREE.MathUtils.clamp((bottom - top) * unitsPerPx / (2 * fit.halfHeight), CONFIG.shapeFitMin, CONFIG.shapeFitMax);
+      }
+
+      function updateFit(delta) {
+        if (formation.phase === 'idle') return;
+        if (frameCounter % 6 === 0) measureFit();
+        const k = 1 - Math.exp(-delta * 5);
+        fit.oy += (fit.goalOy - fit.oy) * k;
+        fit.scale += (fit.goalScale - fit.scale) * k;
+      }
+
       const emitShape = (shape, active) =>
         window.dispatchEvent(new CustomEvent('bitcloud:shape', { detail: { shape, active } }));
       window.addEventListener('bitcloud:request', (e) => {
@@ -1498,18 +1537,17 @@ export async function mountBitCloud() {
         const shape = name ? SHAPES.find(sh => sh.name === name) : SHAPES[formation.order[formation.turn % formation.order.length]];
         if (!name) formation.turn++;
         const view = shape.view ?? VIEW;
-        // Escritorio: la nube vive a la derecha del texto. Móvil: la animación es su propio bloque (figura centrada).
+        // Escritorio: la nube vive a la derecha del texto. Móvil: va detrás, arriba del texto (figura centrada).
         const wide = window.matchMedia('(min-width: 1024px)').matches;
         const size = wide ? 1 : CONFIG.shapeSizeMobile;
         const ox = wide ? CONFIG.shapeOffsetX : 0;
-        const oy = 0;
         const points = sampleShape(shape, {
           spacing: CONFIG.shapeSpacing, height: CONFIG.shapeHeight * size, maxWidth: CONFIG.shapeMaxWidth * size
         });
 
         // Candidatos: caracteres libres, con su posición proyectada en el plano de la figura
         shapeCenter.copy(camForward).multiplyScalar(-CONFIG.shapeForward)
-          .addScaledVector(camRight, ox).addScaledVector(camUp, oy);
+          .addScaledVector(camRight, ox).addScaledVector(camUp, fit.oy);
         const pool = [];
         for (const bit of bits) {
           if (bit.fragment || bit.orbit || bit.selection || bit.shapeSlot) continue;
@@ -1524,6 +1562,7 @@ export async function mountBitCloud() {
           zMin = Math.min(zMin, pz); zMax = Math.max(zMax, pz);
           return { ...p, px, py, pz };
         });
+        fit.halfHeight = projected.reduce((m, p) => Math.max(m, Math.abs(p.py)), 0);
         const zSpan = Math.max(zMax - zMin, 1e-3);
         const shuffled = projected
           .map((p) => ({ ...p, shade: 1 - CONFIG.shapeDepthShade * (1 - (p.pz - zMin) / zSpan) }))
@@ -1542,7 +1581,7 @@ export async function mountBitCloud() {
           }
           if (!best) break;
           best.used = true;
-          best.bit.shapeSlot = { x: p.x, y: p.y, z: p.z, shade: p.shade, view, ox, oy, delay: Math.random() * stagger };
+          best.bit.shapeSlot = { x: p.x, y: p.y, z: p.z, shade: p.shade, view, ox, delay: Math.random() * stagger };
           formation.members.push(best.bit);
         }
         formation.shape = shape.name;
@@ -1576,6 +1615,7 @@ export async function mountBitCloud() {
       }
 
       function updateFormation(t, delta) {
+        updateFit(delta);
         const k = 1 - Math.exp(-delta * CONFIG.shapeEase);
         const kForm = formation.fast ? 1 - Math.exp(-delta * CONFIG.shapeEaseFast) : k;
         if (formation.request && !intro.active) serveRequest(t);   // lo pedido durante la entrada espera a que termine
@@ -1633,9 +1673,9 @@ export async function mountBitCloud() {
         // Gira la figura despacio de un lado a otro para que se note el volumen
         const yaw = slot.view.yaw + CONFIG.shapeTurn * Math.sin(t * CONFIG.shapeTurnSpeed);
         const [u, v, depth] = viewRotate(slot.x, slot.y, slot.z, yaw, slot.view.pitch);
-        shapePoint.copy(camForward).multiplyScalar(-(CONFIG.shapeForward + depth))
-          .addScaledVector(camRight, u + slot.ox)
-          .addScaledVector(camUp, v + slot.oy + Math.sin(t * 0.8 + slot.x * 0.3) * 0.05)
+        shapePoint.copy(camForward).multiplyScalar(-(CONFIG.shapeForward + depth * fit.scale))
+          .addScaledVector(camRight, u * fit.scale + slot.ox)
+          .addScaledVector(camUp, v * fit.scale + fit.oy + Math.sin(t * 0.8 + slot.x * 0.3) * 0.05)
           .applyMatrix4(invGroupMatrix);
         return shapePoint;
       }

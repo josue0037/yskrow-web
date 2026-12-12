@@ -1,0 +1,148 @@
+---
+// Apps: la misma app en el teléfono y en la computadora, sincronizada. Cada cosa que incluye cambia la vista.
+import { t, type Lang } from "../../i18n/ui";
+import type { Service } from "../../data/site";
+import { demoTasks, demoText } from "../../data/demos";
+
+interface Props {
+  svc: Service;
+  lang: Lang;
+}
+
+const { svc, lang } = Astro.props;
+const s = t(lang);
+const d = demoText[lang].app;
+// Van en el mismo orden que svc.includes: móviles, escritorio, multiplataforma
+const views = ["phone", "desktop", "both"] as const;
+const devices = [
+  { id: "desktop", label: d.desktop },
+  { id: "phone", label: d.phone },
+] as const;
+const doneCount = demoTasks.filter((task) => task.done).length;
+---
+
+<div class="app" data-demo-app data-show="both">
+  <div class="intro">
+    <p class="sample">{demoText[lang].sample}</p>
+    <h3>{svc.title[lang]}</h3>
+    <p>{svc.description[lang]}</p>
+  </div>
+
+  <div class="scene">
+    {devices.map((device) => (
+      <div class={`device ${device.id}`} role="group" aria-label={device.label}>
+        <div class="chrome" aria-hidden="true"><i></i><i></i><i></i></div>
+        <div class="screen">
+          <p class="top"><b>{d.name}</b> <span><span data-done>{doneCount}</span>/<span data-all>{demoTasks.length}</span> {d.done}</span></p>
+          <div class="progress" aria-hidden="true"><i data-progress style={`transform: scaleX(${doneCount / demoTasks.length})`}></i></div>
+          <ul data-tasks>
+            {demoTasks.map((task, i) => (
+              <li data-task={i}>
+                <button type="button" aria-pressed={task.done ? "true" : "false"}><span class="box" aria-hidden="true">✓</span><span data-text>{task.text[lang]}</span></button>
+              </li>
+            ))}
+          </ul>
+          <form data-add>
+            <input type="text" maxlength="24" placeholder={d.placeholder} aria-label={d.placeholder} autocomplete="off" />
+            <button type="submit" aria-label={d.add}>+</button>
+          </form>
+        </div>
+      </div>
+    ))}
+  </div>
+  <p class="hint">{d.hint}</p>
+
+  <div class="info">
+    <p class="key">{s.services.includesLabel}</p>
+    <div class="views">
+      {svc.includes[lang].map((item, i) => (
+        <button type="button" data-show-view={views[i]} aria-pressed={views[i] === "both" ? "true" : "false"}>{item}</button>
+      ))}
+    </div>
+    <div class="end">
+      <p class="for"><span class="key">{s.services.forKey}</span> {svc.audience[lang]}</p>
+      <a class="btn btn-primary" href="#contacto">{s.services.ctaLong} <span class="arrow" aria-hidden="true">→</span></a>
+    </div>
+  </div>
+</div>
+
+<style>
+  .app {
+    --app: #0b6f71;
+    display: flex; flex-direction: column; overflow: hidden; border-radius: var(--radius-window);
+    background: var(--app); color: #fff; box-shadow: 0 24px 64px -24px rgba(28,28,28,.28);
+  }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  .intro { padding: 22px 26px 0; }
+  .sample { font-family: var(--font-mono); font-size: 12px; opacity: .85; }
+  .intro h3 { margin-top: 8px; font-size: clamp(28px, 3vw, 42px); font-weight: 400; }
+  .intro > p:last-child { margin-top: 8px; max-width: 56ch; }
+
+  .scene { position: relative; flex: 1; min-height: 330px; margin: 20px 26px 0; }
+  .device { position: absolute; color: #1c1c1c; background: #fff; transition: transform .7s var(--ease-out-expo), opacity .35s, visibility .35s; }
+  .desktop { left: 0; top: 0; width: calc(100% - 150px); height: 300px; border-radius: 10px; overflow: hidden; box-shadow: 0 18px 40px -14px rgba(0,0,0,.5); }
+  .phone { right: 2%; top: 14px; width: 196px; height: 316px; padding: 7px; border-radius: 30px; background: #101017; box-shadow: 0 22px 44px -12px rgba(0,0,0,.6); }
+  .phone .screen { height: 100%; border-radius: 23px; background: #fff; padding: 22px 12px 10px; }
+  .phone .chrome { position: absolute; top: 14px; left: 50%; width: 52px; height: 12px; margin-left: -26px; border-radius: 8px; background: #101017; }
+  .phone .chrome i { display: none; }
+  .desktop .chrome { display: flex; gap: 6px; padding: 10px 12px; background: #ececec; }
+  .desktop .chrome i { width: 9px; height: 9px; border-radius: 50%; background: #c4c4c4; }
+  .desktop .screen { height: calc(100% - 29px); padding: 16px 18px; transition: padding .5s var(--ease-out-expo); }
+  /* El teléfono tapa la orilla derecha de la ventana: el contenido termina antes */
+  [data-show="both"] .desktop .screen { padding-right: 86px; }
+  [data-show="phone"] .desktop, [data-show="desktop"] .phone { opacity: 0; visibility: hidden; }
+  [data-show="phone"] .desktop { transform: translateX(-40px) scale(.94); }
+  [data-show="desktop"] .phone { transform: translateX(40px) scale(.94); }
+
+  .screen { display: flex; flex-direction: column; gap: 8px; font-size: 14px; }
+  .top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 12px; color: #5f5f5f; }
+  .top b { font-size: 17px; font-weight: 600; color: #1c1c1c; }
+  .progress { flex: none; height: 5px; border-radius: 3px; background: #e8e8e8; overflow: hidden; }
+  .progress i { display: block; height: 100%; background: var(--app); transform-origin: left; transition: transform .5s var(--ease-out-expo); }
+  .screen ul { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+  .screen li button { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 36px; padding: 4px 0; border: 0; border-bottom: 1px solid #ececec; background: transparent; text-align: left; line-height: 1.2; overflow-wrap: anywhere; }
+  .box { display: grid; place-items: center; flex: none; width: 20px; height: 20px; border: 1.5px solid #8a8a8a; border-radius: 6px; font-size: 12px; color: transparent; transition: background-color .2s, color .2s; }
+  .screen [aria-pressed="true"] .box { background: var(--app); border-color: var(--app); color: #fff; }
+  .screen [aria-pressed="true"] [data-text] { color: #6b6b6b; text-decoration: line-through; }
+  .screen li.new { animation: task-in .5s var(--ease-out-expo); }
+  @keyframes task-in { from { opacity: 0; transform: translateY(8px); } }
+  .screen form { display: flex; gap: 6px; }
+  .screen input { flex: 1; min-width: 0; height: 36px; padding: 0 10px; border: 1px solid #d2d2d2; border-radius: 8px; background: #fff; color: #1c1c1c; font: 14px var(--font-body); }
+  .screen form button { flex: none; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 8px; background: var(--app); color: #fff; font-size: 20px; line-height: 1; }
+  .screen :focus-visible { outline-color: var(--app); outline-offset: 1px; }
+
+  .hint { margin: 14px 26px 0; font-size: 14px; }
+  .info { margin-top: 18px; padding: 18px 26px 24px; background: var(--bg); color: var(--ink); border: 1px solid var(--line-strong); border-top: 0; border-radius: 0 0 var(--radius-window) var(--radius-window); }
+  .key { color: var(--mute); font-size: 14px; }
+  .views { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 12px; }
+  .views button { min-height: 38px; padding: 6px 14px; text-align: left; border: 1px solid var(--line-strong); border-radius: 20px; background: transparent; font-size: 14px; line-height: 1.25; transition: background-color .2s, color .2s, border-color .2s; }
+  .views button:hover { border-color: var(--app); }
+  .views button[aria-pressed="true"] { background: var(--app); border-color: var(--app); color: #fff; }
+  .end { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 20px; }
+  .for { font-size: 15px; }
+  .for .key { margin-right: 4px; }
+
+  @media (min-width: 1024px) {
+    .intro > p:last-child { display: none; } /* ya está en el selector de al lado */
+    .scene { min-height: 304px; margin-top: 16px; }
+    .desktop { height: 270px; }
+    .phone { top: 6px; height: 294px; }
+    .hint { margin-top: 10px; }
+    .info { margin-top: 14px; padding-block: 14px 20px; }
+  }
+  @media (min-width: 621px) {
+    [data-show="phone"] .phone { transform: translateX(-120%); }
+  }
+  @media (max-width: 620px) {
+    .intro { padding-inline: 18px; }
+    .scene { margin-inline: 16px; min-height: 470px; }
+    .desktop { width: 100%; height: 272px; }
+    .phone { top: 150px; right: 0; width: 186px; height: 312px; }
+    [data-show="both"] .desktop .screen { padding-right: 18px; }
+    .screen input { font-size: 16px; }
+    .hint { margin-inline: 18px; }
+    .info { padding-inline: 18px; }
+    [data-show="phone"] .phone { transform: translate(-30%, -70px); }
+    [data-show="desktop"] .desktop { transform: translateY(80px); }
+  }
+</style>

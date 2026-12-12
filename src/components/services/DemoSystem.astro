@@ -1,0 +1,171 @@
+---
+// Sistemas a la medida: un punto de venta que funciona. El ticket explica qué incluye y para quién es.
+import { t, type Lang } from "../../i18n/ui";
+import type { Service } from "../../data/site";
+import { demoProducts, demoText } from "../../data/demos";
+
+interface Props {
+  svc: Service;
+  lang: Lang;
+}
+
+const { svc, lang } = Astro.props;
+const s = t(lang);
+const d = demoText[lang].system;
+const LOW_STOCK = 5;
+---
+
+<div class="win" data-demo-system data-low={LOW_STOCK}>
+  <div class="bar"><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i><span>{d.window}</span><b>{demoText[lang].sample}</b></div>
+  <div class="intro">
+    <h3>{svc.title[lang]}</h3>
+    <p>{svc.description[lang]}</p>
+  </div>
+
+  <div class="tools">
+    <div class="views">
+      <button type="button" data-view="sell" aria-pressed="true">{d.sell}</button>
+      <button type="button" data-view="stock" aria-pressed="false">{d.stock}</button>
+    </div>
+    <p class="today">{d.today} <output data-today>$0</output></p>
+  </div>
+
+  <div class="work">
+    <div class="left">
+      <div class="products" data-pane="sell">
+        {demoProducts.map((p) => (
+          <button type="button" class="product" data-product={p.id} data-price={p.price} data-stock={p.stock}>
+            <span class="p-name">{p.name[lang]}</span>
+            <span class="p-price">${p.price}</span>
+            <span class="p-left"><span data-left>{p.stock}</span> {d.left}</span>
+          </button>
+        ))}
+      </div>
+      <ul class="stock" data-pane="stock" hidden>
+        {demoProducts.map((p) => (
+          <li data-stock-row={p.id} class:list={{ low: p.stock <= LOW_STOCK }}>
+            <span class="s-name">{p.name[lang]} <em>{d.low}</em></span>
+            <span class="meter" aria-hidden="true"><i data-meter style={`transform: scaleX(${p.stock / 20})`}></i></span>
+            <span class="s-left" data-left>{p.stock}</span>
+            <button type="button" data-restock={p.id} aria-label={`${d.restock}: ${p.name[lang]}`}>+5</button>
+          </li>
+        ))}
+      </ul>
+    </div>
+
+    <div class="ticket">
+      <p class="t-title">{d.ticket}</p>
+      <div class="lines">
+        <p class="t-empty" data-empty data-idle={d.empty} data-paid={d.paid} role="status">{d.empty}</p>
+        <ul>
+          {demoProducts.map((p) => (
+            <li data-line={p.id} hidden>
+              <button type="button" data-remove={p.id} aria-label={`${d.remove} ${p.name[lang]}`}>−</button>
+              <span><span data-qty>0</span> × {p.name[lang]}</span>
+              <span data-sum>$0</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <p class="t-total"><span>{d.total}</span><output data-total>$0</output></p>
+      <button type="button" class="pay" data-pay disabled>{d.pay}</button>
+      <div class="t-info">
+        <p class="t-key">{s.services.includesLabel}</p>
+        <ul>{svc.includes[lang].map((item) => <li><span aria-hidden="true">✓</span>{item}</li>)}</ul>
+        <p class="t-key">{s.services.forKey}</p>
+        <p>{svc.audience[lang]}</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="foot"><a class="btn btn-primary" href="#contacto">{s.services.ctaLong} <span class="arrow" aria-hidden="true">→</span></a></div>
+</div>
+
+<style>
+  .win {
+    --app: #2747d8;
+    display: flex; flex-direction: column; overflow: hidden; border-radius: var(--radius-window);
+    background: var(--bg); border: 1px solid var(--line-strong); box-shadow: 0 24px 64px -24px rgba(28,28,28,.28);
+  }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  .bar { display: flex; align-items: center; gap: 7px; padding: 12px 18px; background: var(--app); color: #fff; font-family: var(--font-mono); font-size: 12px; }
+  .bar i { width: 10px; height: 10px; border-radius: 50%; background: rgba(255,255,255,.35); flex: none; }
+  .bar span { margin-left: 8px; }
+  .bar b { margin-left: auto; font-weight: 400; opacity: .85; text-align: right; }
+  .intro { padding: 22px 24px 0; }
+  .intro h3 { font-size: clamp(26px, 2.6vw, 36px); font-weight: 400; }
+  .intro p { margin-top: 8px; color: var(--ink-2); max-width: 54ch; }
+  .tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; padding: 18px 24px 12px; }
+  .views { display: flex; gap: 4px; padding: 3px; background: var(--surface); border-radius: 8px; }
+  .views button { min-height: 34px; padding: 0 14px; border: 0; border-radius: 6px; background: transparent; font-size: 14px; color: var(--mute); transition: background-color .2s, color .2s; }
+  .views button[aria-pressed="true"] { background: var(--bg); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+  .today { font-size: 14px; color: var(--mute); }
+  .today output { margin-left: 6px; font-size: 18px; font-weight: 600; color: var(--app); font-variant-numeric: tabular-nums; }
+
+  .work { display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, 250px); gap: 20px; padding: 0 24px; flex: 1; }
+  .products { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .products[hidden], .stock[hidden] { display: none; }
+  .product {
+    display: grid; grid-template-columns: 1fr auto; gap: 10px 8px; align-content: space-between; min-height: 96px; padding: 14px; text-align: left;
+    background: var(--surface); border: 1px solid transparent; border-radius: 10px; transition: border-color .2s, transform .35s var(--ease-out-expo), background-color .2s;
+  }
+  .product:hover:not(:disabled) { border-color: var(--app); background: var(--bg); transform: translateY(-2px); }
+  .product:active:not(:disabled) { transform: scale(.97); }
+  .product:disabled { opacity: .45; cursor: not-allowed; }
+  .p-name { font-weight: 500; line-height: 1.25; }
+  .p-price { font-weight: 600; color: var(--app); }
+  .p-left { grid-column: 1 / -1; font-size: 13px; color: var(--mute); }
+
+  .stock li { display: grid; grid-template-columns: minmax(0, 1fr) 70px 24px auto; align-items: center; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
+  .stock em { display: none; font-style: normal; font-size: 12px; color: var(--danger); }
+  .stock .low em { display: block; }
+  .meter { height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; }
+  .meter i { display: block; height: 100%; background: var(--app); transform-origin: left; transition: transform .5s var(--ease-out-expo); }
+  .low .meter i { background: var(--danger); }
+  .s-left { text-align: right; font-variant-numeric: tabular-nums; }
+  .stock button { min-width: 40px; min-height: 32px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--bg); font-size: 13px; }
+  .stock button:hover { border-color: var(--app); color: var(--app); }
+
+  /* Ticket: papel con la orilla de abajo en picos */
+  .ticket {
+    align-self: start; padding: 16px 16px 24px; background: #fffdf4; font-family: var(--font-mono); font-size: 12px; line-height: 1.5; color: var(--ink);
+    filter: drop-shadow(0 2px 5px rgba(0,0,0,.16));
+    --tooth: conic-gradient(from 135deg at 50% 0, #000 90deg, transparent 0);
+    mask: linear-gradient(#000 0 0) top / 100% calc(100% - 7px) no-repeat, conic-gradient(from -45deg at bottom, transparent 90deg, #000 0) bottom / 14px 8px repeat-x;
+  }
+  .t-title { text-align: center; text-transform: uppercase; letter-spacing: .12em; }
+  .lines { height: 92px; overflow-y: auto; margin: 8px 0; padding: 6px 0; border-block: 1px dashed var(--line-strong); }
+  .t-empty { color: var(--mute); }
+  .t-empty[hidden] { display: none; }
+  .lines li { display: grid; grid-template-columns: 24px 1fr auto; gap: 6px; align-items: center; min-height: 26px; }
+  .lines li[hidden] { display: none; }
+  .lines button { width: 24px; height: 24px; padding: 0; border: 1px solid var(--line-strong); border-radius: 4px; background: transparent; line-height: 1; }
+  .t-total { display: flex; justify-content: space-between; font-size: 15px; font-weight: 600; }
+  .pay { width: 100%; min-height: 40px; margin-top: 8px; border: 0; border-radius: 8px; background: var(--app); color: #fff; font-family: var(--font-body); font-size: 15px; font-weight: 500; transition: opacity .2s, transform .2s; }
+  .pay:active { transform: scale(.98); }
+  .pay:disabled { background: var(--surface-2); color: var(--mute); cursor: not-allowed; }
+  .t-info { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--line-strong); }
+  .t-info li { display: flex; gap: 8px; }
+  .t-info li span { color: var(--app); }
+  .t-key { color: var(--mute); }
+  .t-info ul { margin-bottom: 8px; }
+  .foot { padding: 20px 24px 24px; }
+
+  /* Escritorio: la descripción ya está en el selector de al lado; así el ejemplo cabe en pantalla */
+  @media (min-width: 1024px) {
+    .intro { padding-top: 18px; }
+    .intro p { display: none; }
+    .tools { padding-block: 12px; }
+    .foot { padding-block: 14px 20px; }
+  }
+  @media (max-width: 620px) {
+    .bar i { display: none; }
+    .bar { font-size: 11px; }
+    .bar span { margin-left: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .bar b { flex: none; }
+    .intro, .tools, .work, .foot { padding-inline: 16px; }
+    .work { grid-template-columns: 1fr; }
+    .ticket { align-self: stretch; }
+    .product { min-height: 84px; padding: 12px; }
+  }
+</style>

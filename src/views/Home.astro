@@ -6,6 +6,7 @@ import Services from "../components/Services.astro";
 import Profile from "../components/Profile.astro";
 import Contact from "../components/Contact.astro";
 import BlogTeaser from "../components/BlogTeaser.astro";
+import Social from "../components/Social.astro";
 import { t, type Lang } from "../i18n/ui";
 
 interface Props {
@@ -22,6 +23,7 @@ const s = t(lang);
   <div class="theme-light">
     <WorkBento lang={lang} />
     <BlogTeaser lang={lang} />
+    <Social lang={lang} />
     <div class="band"><Services lang={lang} /></div>
     <Profile lang={lang} />
   </div>

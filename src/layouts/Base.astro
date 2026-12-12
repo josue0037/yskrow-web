@@ -119,14 +119,19 @@ const person = {
         }, { passive: true });
       }
 
-      // Volver arriba: aparece después de 1.5 pantallas de scroll
+      // Volver arriba: aparece al subir, pasada 1.5 pantallas. Al bajar se quita para no tapar el contenido.
       const toTop = document.querySelector<HTMLAnchorElement>("[data-to-top]");
       if (toTop) {
         const SHOW_AFTER_SCREENS = 1.5;
+        const MIN_MOVE_PX = 6;   // ignora rebotes y ajustes pequeños
         let ticking = false;
+        let lastY = window.scrollY;
+        let goingUp = false;
         const paint = () => {
           ticking = false;
-          const show = window.scrollY > window.innerHeight * SHOW_AFTER_SCREENS;
+          const y = window.scrollY;
+          if (Math.abs(y - lastY) >= MIN_MOVE_PX) { goingUp = y < lastY; lastY = y; }
+          const show = goingUp && y > window.innerHeight * SHOW_AFTER_SCREENS;
           toTop.classList.toggle("show", show);
           toTop.tabIndex = show ? 0 : -1;
         };

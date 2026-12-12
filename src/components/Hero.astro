@@ -262,25 +262,27 @@ const intro = s.hero.scenes.intro;
     }
     .copy { top: 50%; bottom: auto; transform: translateY(-50%); margin-top: -40px; }
   }
-  /* Móvil y tablet (Figma "Inicio · Móvil 390"): título, la animación en su propio bloque, texto y botones */
+  /* Móvil y tablet: la animación va detrás, arriba, y se desvanece donde empieza el texto */
   @media (max-width: 1023px) {
     .hero {
-      height: auto; min-height: 0;
-      display: grid; grid-template-columns: minmax(0, 1fr);
-      padding-top: calc(var(--header-h, 72px) + 24px);
+      height: auto; min-height: 100svh; display: flex; flex-direction: column;
+      padding-top: calc(var(--header-h, 72px) + clamp(150px, 27svh, 320px)); /* franja libre para ver la figura */
     }
     .shade { display: none; }
-    .copy, .msg { display: contents; }
-    .kicker { grid-row: 1; margin: 0 var(--pad-x) 14px; }
-    .msg h1 { grid-row: 2; margin: 0 var(--pad-x); }
     #canvas-container {
-      grid-row: 3; position: relative; inset: auto;
-      height: clamp(260px, 44svh, 380px); margin: 8px 0;
-      -webkit-mask-image: radial-gradient(ellipse 70% 62% at 50% 50%, #000 55%, transparent 100%);
-              mask-image: radial-gradient(ellipse 70% 62% at 50% 50%, #000 55%, transparent 100%);
+      inset: 0 0 auto; height: clamp(380px, 64svh, 700px);
+      -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 12%, #000 74%, transparent 100%);
+              mask-image: linear-gradient(to bottom, transparent 0, #000 12%, #000 74%, transparent 100%);
     }
-    .msg .lead { grid-row: 4; margin: 0 var(--pad-x) 22px; }
-    .cta { grid-row: 5; margin: 0 var(--pad-x); pointer-events: auto; }
-    .hero > :global(.marquee) { grid-row: 6; position: relative; margin-top: 36px; }
+    /* El dedo desplaza la página aunque toque la animación (OrbitControls pone "none" en línea) */
+    #canvas-container, :global(#canvas-container canvas) { touch-action: pan-y !important; }
+    .copy { position: relative; inset: auto; margin: auto var(--pad-x) 0; gap: 18px; }
+    .msg { gap: 16px; }
+    /* Velo atado al texto: crece con él, así se lee igual con mensajes largos o cortos */
+    .copy::before {
+      content: ""; position: absolute; z-index: -1; inset: -56px calc(var(--pad-x) * -1) -24px;
+      background: linear-gradient(to bottom, transparent 0, rgba(6,6,10,.7) 72px, rgba(6,6,10,.92) 150px, #06060a 220px);
+    }
+    .hero > :global(.marquee) { position: relative; z-index: 10; margin-top: 14px; height: 68px; }
   }
 </style>

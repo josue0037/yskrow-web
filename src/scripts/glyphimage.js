@@ -132,6 +132,7 @@ function startSkeleton(root, canvas, ctx) {
 }
 
 function setupSettle(root, img, canvas, ctx) {
+  if (root.hasAttribute("data-covered")) return; // la controla un carrusel (coverImage)
   // Ya descargada (caché o terminó mientras cargaba la fuente): se ve la foto directo
   if (img.complete && img.naturalWidth) {
     if (root.classList.contains("is-loading")) {
@@ -146,6 +147,7 @@ function setupSettle(root, img, canvas, ctx) {
 
   const done = (ok) => {
     stop();
+    if (root.hasAttribute("data-covered")) return; // un carrusel la cubrió mientras descargaba
     root.classList.remove("is-loading");
     if (ok) root.classList.add("is-loaded");
   };
@@ -278,31 +280,38 @@ export function initGlyphImages(scope = document) {
   document.fonts.load(`700 12px ${FONT_FAMILY}`).then(start, start);
 }
 
-/* ---------- Transición de carrusel ---------- */
+/* ---------- Revelación en carrusel ---------- */
 
-const REPLAY_MS = 650; // cuánto dura el skeleton al cambiar de diapositiva
+const REVEAL_MS = 260; // skeleton que aún se ve al llegar la tarjeta, antes del fundido a la foto
 
 /**
- * Vuelve a mostrar el skeleton de caracteres un momento y luego la foto con su fundido.
- * Se usa como transición al llegar a una diapositiva. No hace nada con "reducir movimiento".
+ * Deja la imagen cubierta por caracteres hasta que se llame a la función que devuelve.
+ * Con "reducir movimiento" (o en imágenes "static") no cubre nada.
  * @param {HTMLElement} root  <figure data-glyph>
- * @param {number} [ms]
+ * @returns {() => void} revela la foto; si todavía descarga, espera a que esté lista
  */
-export function replaySkeleton(root, ms = REPLAY_MS) {
-  if (reduceMotion || root.dataset.glyph === "static" || root.dataset.replaying) return;
+export function coverImage(root) {
   const img = root.querySelector("img");
   const canvas = root.querySelector("canvas");
   const ctx = canvas?.getContext("2d");
-  if (!img || !canvas || !ctx || !(img.complete && img.naturalWidth)) return;
-  root.dataset.replaying = "";
+  if (reduceMotion || root.dataset.glyph === "static" || !img || !canvas || !ctx) return () => {};
+
+  root.setAttribute("data-covered", ""); // setupSettle ya no la toca: aquí se controla
   root.classList.remove("is-loaded");
   root.classList.add("is-loading");
   const stop = startSkeleton(root, canvas, ctx);
-  window.setTimeout(() => {
+
+  const show = () => {
     stop();
     root.classList.remove("is-loading");
-    void root.offsetWidth; // reinicia la animación del fundido
     root.classList.add("is-loaded");
-    delete root.dataset.replaying;
-  }, ms);
+  };
+  return () => window.setTimeout(() => {
+    if (img.complete) { show(); return; }
+    img.addEventListener("load", show, { once: true });
+    img.addEventListener("error", () => {
+      console.warn("No cargó la imagen.", img.currentSrc || img.src);
+      show();
+    }, { once: true });
+  }, REVEAL_MS);
 }

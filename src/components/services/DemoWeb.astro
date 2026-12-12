@@ -1,0 +1,141 @@
+---
+// Sitios web: una landing dentro de un navegador. El visitante le pone nombre y color, o la ve como portafolio.
+import { t, type Lang } from "../../i18n/ui";
+import type { Service } from "../../data/site";
+import { demoText, siteColors } from "../../data/demos";
+
+interface Props {
+  svc: Service;
+  lang: Lang;
+}
+
+const { svc, lang } = Astro.props;
+const s = t(lang);
+const d = demoText[lang].web;
+const MAX_NAME = 28;
+---
+
+<div class="browser" data-demo-web data-mode="landing" style={`--site:${siteColors[0].value}`}>
+  <div class="bar">
+    <i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i>
+    <span class="url"><span data-site-url>tunegocio</span>.com</span>
+    <b>{demoText[lang].sample}</b>
+  </div>
+
+  <div class="editor">
+    <label>
+      <span>{d.editor}</span>
+      <input type="text" data-site-input maxlength={MAX_NAME} placeholder={d.namePlaceholder} aria-label={d.nameLabel} autocomplete="off" />
+    </label>
+    <div class="swatches" role="group" aria-label={d.color}>
+      {siteColors.map((c, i) => (
+        <button type="button" data-site-color={c.value} style={`--c:${c.value}`} aria-label={c.name[lang]} aria-pressed={i === 0 ? "true" : "false"}></button>
+      ))}
+    </div>
+    <div class="modes" role="group" aria-label={d.mode}>
+      <button type="button" data-site-mode="landing" aria-pressed="true">{d.landing}</button>
+      <button type="button" data-site-mode="portfolio" aria-pressed="false">{d.portfolio}</button>
+    </div>
+  </div>
+
+  <div class="site">
+    <p class="brand" data-site-name>{d.namePlaceholder}</p>
+    <div class="hero">
+      <div class="as-landing">
+        <h3>{svc.title[lang]}</h3>
+        <p>{svc.description[lang]}</p>
+      </div>
+      <div class="as-portfolio">
+        <p class="big">{d.hello} <span data-site-name>{d.namePlaceholder}</span></p>
+        <p>{d.portfolioNote}</p>
+      </div>
+      <a class="site-cta" href="#contacto">{s.services.ctaLong} <span aria-hidden="true">→</span></a>
+    </div>
+    <div class="shape" aria-hidden="true"><i></i><i></i><i></i></div>
+  </div>
+
+  <div class="features">
+    <p class="key">{s.services.includesLabel}</p>
+    <ul>{svc.includes[lang].map((item, i) => <li><span aria-hidden="true">{["◧", "↝", "↗"][i]}</span>{item}</li>)}</ul>
+    <p class="for"><span class="key">{s.services.forKey}</span> {svc.audience[lang]}</p>
+  </div>
+
+  <div class="offer">
+    <div>
+      <p class="offer-title">{d.offerTitle}</p>
+      <p>{d.offer}</p>
+    </div>
+    <button type="button" data-site-mode="portfolio">{d.offerCta}</button>
+  </div>
+</div>
+
+<style>
+  .browser {
+    display: flex; flex-direction: column; overflow: hidden; border-radius: var(--radius-window);
+    background: var(--bg); border: 1px solid var(--line-strong); box-shadow: 0 24px 64px -24px rgba(28,28,28,.28);
+  }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  .bar { display: flex; align-items: center; gap: 7px; padding: 10px 18px; background: var(--surface-2); font-family: var(--font-mono); font-size: 12px; color: var(--mute); }
+  .bar i { width: 10px; height: 10px; border-radius: 50%; background: var(--line-strong); flex: none; }
+  .url { flex: 1; min-width: 0; margin: 0 10px; padding: 5px 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: var(--bg); color: var(--ink); border-radius: 6px; }
+  .bar b { font-weight: 400; white-space: nowrap; }
+
+  .editor { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; padding: 12px 18px; border-bottom: 1px solid var(--line); }
+  .editor label { display: flex; align-items: center; gap: 10px; flex: 1 1 260px; font-size: 14px; color: var(--ink-2); }
+  .editor label span { flex: none; }
+  .editor input { flex: 1; min-width: 0; height: 36px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--bg); color: var(--ink); font: 16px var(--font-body); }
+  .editor input:focus { border-color: var(--site); outline: 2px solid color-mix(in srgb, var(--site) 25%, transparent); }
+  .swatches { display: flex; gap: 2px; }
+  .swatches button { width: 32px; height: 32px; padding: 0; border: 0; background: transparent; display: grid; place-items: center; border-radius: 50%; }
+  .swatches button::before { content: ""; width: 20px; height: 20px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 2px var(--bg), 0 0 0 3px transparent; transition: box-shadow .2s; }
+  .swatches button[aria-pressed="true"]::before { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--c); }
+  .modes { display: flex; padding: 3px; background: var(--surface); border-radius: 8px; }
+  .modes button { min-height: 32px; padding: 0 12px; border: 0; border-radius: 6px; background: transparent; font-size: 14px; color: var(--mute); }
+  .modes button[aria-pressed="true"] { background: var(--bg); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+
+  /* La página de ejemplo */
+  .site { position: relative; flex: 1; overflow: hidden; min-height: 290px; padding: 20px 26px 28px; background: var(--site); color: #fff; transition: background-color .5s; display: flex; flex-direction: column; }
+  .brand { position: relative; z-index: 1; font-weight: 600; font-size: 17px; overflow-wrap: anywhere; }
+  .hero { position: relative; z-index: 1; margin-top: auto; padding-top: 32px; max-width: 420px; }
+  .hero h3, .big { font-family: var(--font-display); font-size: clamp(32px, 3.6vw, 50px); font-weight: 400; line-height: 1; letter-spacing: -.04em; text-wrap: balance; overflow-wrap: anywhere; }
+  .hero p:not(.big) { margin-top: 12px; line-height: 1.45; }
+  .as-portfolio, [data-mode="portfolio"] .as-landing { display: none; }
+  [data-mode="portfolio"] .as-portfolio { display: block; }
+  .as-landing, .as-portfolio { animation: swap .5s var(--ease-out-expo); }
+  @keyframes swap { from { opacity: 0; transform: translateY(10px); } }
+  .site-cta { display: inline-flex; gap: 8px; align-items: center; min-height: 44px; margin-top: 18px; padding: 0 18px; background: #fff; color: #1c1c1c; border-radius: 999px; text-decoration: none; font-weight: 500; transition: transform .35s var(--ease-out-expo); }
+  .site-cta:hover { transform: translateY(-2px); }
+
+  /* Landing: círculos que giran. Portafolio: se acomodan como fotos de una galería. */
+  .shape { position: absolute; right: 0; top: 0; bottom: 0; width: 46%; }
+  .shape i { position: absolute; right: calc(-6% + var(--x) * 1%); top: calc(50% - 70px); width: 140px; height: 140px; border: 2px solid rgba(255,255,255,.55); border-radius: 50%; transition: transform .8s var(--ease-out-expo), border-radius .8s var(--ease-out-expo), background-color .5s; }
+  .shape i:nth-child(1) { --x: 8; transform: translate(0, -34px) scale(1.5); }
+  .shape i:nth-child(2) { --x: 8; transform: translate(0, 0) scale(1); background: rgba(255,255,255,.14); }
+  .shape i:nth-child(3) { --x: 8; transform: translate(-30px, 46px) scale(.45); background: #fff; }
+  [data-mode="portfolio"] .shape i { border-radius: 10px; background: rgba(255,255,255,.2); border-color: transparent; }
+  [data-mode="portfolio"] .shape i:nth-child(1) { transform: translate(-50px, -62px) rotate(-7deg) scale(.8); }
+  [data-mode="portfolio"] .shape i:nth-child(2) { transform: translate(6px, 10px) rotate(5deg) scale(.95); background: rgba(255,255,255,.34); }
+  [data-mode="portfolio"] .shape i:nth-child(3) { transform: translate(-96px, 60px) rotate(3deg) scale(.6); background: #fff; }
+
+  .features { padding: 18px 26px; }
+  .key { color: var(--mute); font-size: 14px; }
+  .features ul { display: flex; flex-wrap: wrap; gap: 6px 24px; margin: 6px 0 10px; font-weight: 500; }
+  .features li { display: flex; align-items: center; gap: 8px; }
+  .features li span { color: var(--site); transition: color .5s; }
+  .for { font-size: 15px; }
+  .for .key { margin-right: 4px; }
+  .offer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; padding: 16px 26px; background: var(--surface-2); font-size: 15px; }
+  .offer > div { flex: 1 1 260px; }
+  .offer-title { font-weight: 600; }
+  .offer button { min-height: 40px; padding: 0 16px; border: 1px solid var(--ink); border-radius: 999px; background: transparent; transition: background-color .2s, color .2s; }
+  .offer button:hover { background: var(--ink); color: var(--bg); }
+
+  @media (max-width: 620px) {
+    .bar i, .bar b { display: none; }
+    .url { margin: 0; }
+    .site, .features, .offer { padding-inline: 18px; }
+    .shape { opacity: .22; width: 70%; }
+    .editor label { flex-direction: column; align-items: stretch; gap: 6px; flex-basis: 100%; }
+    .editor input { flex: none; height: 42px; }
+  }
+</style>
